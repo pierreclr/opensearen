@@ -6,13 +6,15 @@ Le socle logiciel du projet. Aucune bibliothèque externe.
 
 | Brique | Rôle |
 |---|---|
-| `core` (`float-core`) | La logique de décision du flotteur, sans système ni allocation : phases d'une plongée, contrôle des ordres reçus, programme par défaut sans réseau, alertes, écoute par tranches. `wire.rs` contient les messages (état, détection, mission) et leur encodage compact en CBOR. C'est le code destiné à la carte. |
+| `core` (`float-core`) | La logique de décision du flotteur, sans système ni allocation : phases d'une plongée, contrôle des ordres reçus, programme par défaut sans réseau, alertes, écoute par tranches. `pilot.rs` commande le vérin pour tenir une profondeur. `wire.rs` contient les messages (état, détection, mission) et leur encodage compact en CBOR. C'est le code destiné à la carte. |
 | `sim` (`float-sim`) | Le monde virtuel autour de cette logique : profondeur, piles, réseau, serveur. `nc.rs` lit les fichiers de courants de Copernicus, `sea.rs` porte la mer, `drift.rs` y fait dériver un flotteur. |
+| `twin` (`float-twin`) | Le jumeau simulé : le code embarqué tourne tel quel, entouré d'un monde simulé seconde par seconde (poussée d'Archimède, frottement de l'eau, vérin et son courant, capteur de pression bruité, piles, GPS, modem, serveur). Les messages échangés sont les vrais octets. Constantes physiques estimées, rien n'est mesuré. |
 
 ```sh
 cargo test
 cargo run --release                                   # cinq scénarios de mission
 cargo run --release -- drift surface.nc 30m.nc        # dérive sur courants réels
+cargo run --release -p float-twin --bin trace       # une plongée du jumeau simulé, seconde par seconde
 ```
 
 ## Les courants réels

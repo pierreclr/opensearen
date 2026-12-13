@@ -1,6 +1,7 @@
 //! Logique de décision du flotteur. Ce code ne dépend de rien : il tourne tel quel sur la carte et dans le simulateur.
 #![cfg_attr(not(test), no_std)]
 
+pub mod pilot;
 pub mod wire;
 
 /// Modèle d'énergie partagé par le flotteur, le planificateur et le simulateur. Estimations, à remplacer par des mesures.

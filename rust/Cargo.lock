@@ -12,3 +12,10 @@ version = "0.1.0"
 dependencies = [
  "float-core",
 ]
+
+[[package]]
+name = "float-twin"
+version = "0.1.0"
+dependencies = [
+ "float-core",
+]
