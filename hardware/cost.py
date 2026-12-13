@@ -31,7 +31,7 @@ items = [
     ("Électronique", "commande du vérin Adafruit DRV8871", 7.50 * USD, 7.50 * USD, "relevé", "7,50 $"),
     ("Électronique", "module audio PCM1808", 3 * USD, 16 * USD, "relevé", "3 à 16 $"),
     ("Électronique", "antennes Molex 146234", 4, 7, "relevé", "4 à 7 €"),
-    ("Électronique", "carte mémoire, carte de commutation des piles, connecteurs, fils", 20, 45, "estimé", "à concevoir"),
+    ("Électronique", "carte mémoire, mesure de tension et de courant, connecteurs, fils", 20, 45, "estimé", "à concevoir"),
     ("Capteurs", "capteur de pression MS5837", 19 * USD, 19 * USD, "relevé", "environ 19 $"),
     ("Capteurs", "hydrophone Man Alive Audio, câble de 3 m", 79.99, 79.99, "relevé", "manaliveaudio.com, 13/12/2026 : 79,99 à 109,99 € selon la version ; prix de la version 3 m supposé être le plus bas"),
     ("Capteurs", "préamplificateur à haute impédance pour l'hydrophone", 5, 20, "estimé", "à concevoir : l'hydrophone est une pastille sans amplification"),

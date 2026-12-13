@@ -20,7 +20,7 @@ Le but : **écouter et mesurer la mer, en commençant par les côtes, avec des f
 
 | | |
 |---|---|
-| <img src="docs/img/cut.svg" width="420" alt="Coupe du flotteur, version 4"> | **Il ne change jamais de poids ; il change de volume.** Un tube de 32 mm coulisse à travers le fond de la coque. Sorti : plus de volume, le flotteur monte. Rentré : moins de volume, il coule.<br><br>**Coque :** tube PVC pression de 110 mm, raccords collés, une union vissée à la main pour l'ouvrir.<br>**Énergie :** 18 piles alcalines D, qui servent aussi de lest.<br>**Cerveau :** une carte ESP32 avec modem mobile et GPS.<br>**Oreilles :** un hydrophone suspendu sous le tube coulissant.<br><br>Environ 1,3 m de haut, 12 kg, 30 m de profondeur de travail. Coût des pièces : 517 à 708 € (347 à 378 € relevés chez des vendeurs, le reste estimé). |
+| <img src="docs/img/cut.svg" width="420" alt="Coupe du flotteur, version 4"> | **Il ne change jamais de poids ; il change de volume.** Un tube de 32 mm coulisse à travers le fond de la coque. Sorti : plus de volume, le flotteur monte. Rentré : moins de volume, il coule.<br><br>**Coque :** tube PVC pression de 110 mm, raccords collés, une union vissée à la main pour l'ouvrir.<br>**Énergie :** 18 piles alcalines D en série, qui servent aussi de lest.<br>**Cerveau :** une carte ESP32 avec modem mobile et GPS.<br>**Oreilles :** un hydrophone suspendu sous le tube coulissant.<br><br>Environ 1,3 m de haut, 12 kg, 30 m de profondeur de travail. Coût des pièces : 517 à 708 € (347 à 378 € relevés chez des vendeurs, le reste estimé). |
 
 ## Une flotte, pas un flotteur
 

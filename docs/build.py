@@ -38,13 +38,22 @@ fleet = [("Répartir", "Un flotteur seul donne une ligne sur la carte. Mis à l'
          ("Recommencer", "On le sort de l'eau, on le nettoie, on change les piles et les joints, on le relance. Les mêmes flotteurs servent plusieurs fois ; on compte et on publie ceux qui ne reviennent pas.")]
 costs = [(name, cost.euros(low, high), {'Coque': 'tube de 110, bouchon, union, réductions, mât, trois anneaux, colle', 'Plongeur': 'traversée, raccord à compression, tube de 32, joints, résine, vérin', 'Énergie': '20 piles D, lest, contacts et visserie', 'Électronique': 'carte avec modem et GPS, régulateur, commande du vérin, audio, antennes, mémoire', 'Capteurs': "hydrophone, pression, température, lumière, sondeur", 'Pièces imprimées': 'cales et supports'}[name]) for name, low, high in cost.groups()]
 done = ["Le principe de plongée, expliqué par une animation.", "Une maquette 3D pièce par pièce, où chaque pièce dit d'où elle vient et ce qu'elle coûte.",
-        "Les calculs : tenue de la coque à la pression, efforts, masse, stabilité.", "Un simulateur de dérive sur les courants réels de la Méditerranée, et la logique du flotteur testée.", "Une liste de pièces du commerce, avec leurs prix relevés chez un fournisseur."]
-todo = ["Aucune pièce n'a encore été achetée ni assemblée.", "L'étanchéité du tube qui coulisse est le premier essai à faire : c'est le pari technique du projet.",
-        "L'hydrophone n'est pas choisi, et l'écoute n'a jamais été testée.", "La simulation d'une flotte entière sur de vrais courants reste à faire.",
-        "Les règles pour laisser dériver un objet en mer ne sont pas encore vérifiées.", "Le logiciel embarqué et le site de suivi n'existent pas."]
+        "Les calculs : tenue de la coque à la pression, efforts, masse, stabilité.", "Le programme du flotteur : décisions, pilotage du tube, messages. Il tourne dans un flotteur simulé, visible sur cette page.",
+        "Un bilan d'énergie tiré de cette simulation, poste par poste, et le choix des piles qui en découle.", "Le schéma électronique au niveau des modules, contrôlé dans KiCad.",
+        "Un simulateur de dérive sur les courants réels de la Méditerranée.", "Une liste de pièces du commerce, avec leurs prix relevés chez un fournisseur."]
+todo = ["Aucune pièce n'a encore été achetée ni assemblée : tout ce qui précède est du calcul.", "L'étanchéité du tube qui coulisse est le premier essai à faire : c'est le pari technique du projet, et la seule pièce qu'on ne sait pas simuler.",
+        "L'écoute n'a jamais été testée, et le préamplificateur de l'hydrophone reste à dessiner.", "Le serveur, la signature des messages et la simulation d'une flotte entière restent à faire.",
+        "Le programme n'a pas encore tourné sur une vraie carte.", "Les règles pour laisser dériver un objet en mer ne sont pas encore vérifiées."]
+# ce que les simulations désignent comme prochaines mesures, dans l'ordre : (quoi, pourquoi, comment)
+nexts = [("Le joint qui glisse", "S'il fuit, il n'y a pas de flotteur. Son frottement entre aussi dans la consommation du vérin.", "Un bouchon, la traversée, le raccord et 40 cm de tube de 32 : cent allers-retours sous 5 bars d'eau, effort mesuré."),
+         ("Le vérin", "C'est le premier poste d'énergie avec l'écoute. Son courant réel et sa vitesse sont estimés.", "Vérin sur alimentation de laboratoire, commandé par impulsions, chargé de 25 à 50 kg."),
+         ("La coque sous pression", "Sa tenue, et de combien elle rétrécit : ce chiffre décide de l'effort pour tenir une profondeur.", "Coque vide lestée, descendue au bout d'une corde par paliers, pesée dans l'eau à chaque palier."),
+         ("La carte au repos et en écoute", "La veille et l'écoute font la moitié du bilan ; le régulateur seul consomme 1 mA.", "Mesure du courant de chaque carte, modem éteint, en veille, en écoute, en émission."),
+         ("L'hydrophone et son préamplificateur", "La raison d'être du projet : entend-on assez bien, et le flotteur se parasite-t-il lui-même ?", "Enregistrements en bassine, cartes allumées une à une, puis vérin en marche."),
+         ("Les piles sous des appels de courant", "Leur capacité est donnée pour un courant régulier ; le vérin tire par à-coups.", "Dix-huit piles en série, déchargées avec le profil de courant de la simulation.")]
 limits = ["Le flotteur ne sait que monter et descendre. Il va où le courant le porte, et ne s'oriente qu'un peu.", "Il envoie ses données par le réseau mobile, donc près des côtes. Au large, il enregistre et attend de revenir.",
           "Un hydrophone dit qu'une espèce est passée, à quelle heure et où. Pour quelques espèces, comme le grand dauphin et son sifflement signature, on peut espérer reconnaître un même animal et donner un nombre minimal d'individus ; on ne compte pas une population.", "Certains flotteurs ne reviendront pas. On le dira, et on comptera les pertes.",
-          "Les piles durent quelques mois. Ensuite il faut le repêcher, changer les piles et le remettre à l'eau."]
+          "Les piles durent un à deux mois et demi selon la mission. Ensuite il faut le repêcher, changer les piles et le remettre à l'eau."]
 dream = [("Une carte vivante des océans", "Chaque flotteur a sa page : qui l'a construit, où il a été mis à l'eau, son trajet, ce qu'il a entendu. Ensemble, une carte de qui vit où, et quand."),
          ("Parler depuis le large", "Un opérateur de satellites qui ouvre une liaison de données à ces flotteurs : pour lui, presque rien ; pour le projet, tout l'océan au lieu des côtes."),
          ("Une traversée", "Des flotteurs mis à l'eau d'un côté de l'Atlantique, portés par le Gulf Stream, repêchés de l'autre."),
@@ -72,7 +81,7 @@ actors = [
     ("Opérateurs de réseau mobile ou satellite", "Quelques liaisons de données ouvertes aux flotteurs.", "Une part visible dans un projet scientifique et éducatif ouvert."),
     ("Développeurs et bricoleurs", "Le logiciel embarqué, le serveur, la simulation, les pièces à imprimer.", "Un projet libre de bout en bout, où chaque contribution finit en mer.")]
 phases = [
-    ("Phase 0 · Sur le papier", "Où on en est. Plans, calculs, simulation du flotteur et de la flotte, jusqu'à une version qu'on estime prête à construire. Puis un prototype en piscine."),
+    ("Phase 0 · Sur le papier", "Où on en est. Plans, calculs, simulation du flotteur et de la flotte, jusqu'à une version qu'on estime prête à construire. Le flotteur seul est simulé ; la flotte et le serveur restent à faire. Puis des essais pièce par pièce, et un prototype en piscine."),
     ("Phase 1 · Les côtes de France", "Méditerranée, Atlantique, Manche : trois mers très différentes pour éprouver le même flotteur, avec ou sans marée, en eau calme ou agitée. Des flotteurs près des côtes, reliés par le réseau mobile, mis à l'eau et repêchés par des lycées, des clubs et des navires de chaque région. Un financement participatif en France pour les premiers exemplaires."),
     ("Phase 2 · Le monde", "Avec une liaison par satellite, la côte n'est plus une limite pour les données : un flotteur peut donner des nouvelles du large. Des kits, d'autres pays, une campagne internationale. Il restera à résoudre ce que devient un flotteur que personne ne peut aller chercher.")]
 people = [("Un ou une prof de sciences de l'ingénieur", "pour en faire un projet de première ou de terminale, dans un lycée du littoral."), ("Quelqu'un qui va en mer", "école de voile, club, plaisancier : pour mettre à l'eau, puis repêcher."),
@@ -140,7 +149,7 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <figure><img src="img/power.svg" alt="Schéma d'alimentation : les piles alimentent la commande du vérin directement, et un régulateur 5 V pour la carte principale et la carte audio ; la carte principale fournit le 3,3 V des capteurs." style="display:block;width:100%;height:auto"></figure>
 <h3>Le schéma électronique</h3>
 <p class="soft">Chaque module, ses broches, et le nom du fil qui les relie : deux broches qui portent le même nom sont reliées. Le fichier s'ouvre dans KiCad, un logiciel libre, et se trouve dans <a href="https://github.com/pierreclr/opensearen/tree/main/hardware/electronics">hardware/electronics</a>. <a href="img/schematic.svg">Voir en grand.</a></p>
-<figure><a href="img/schematic.svg"><img src="img/schematic.svg" alt="Schéma électronique du flotteur au niveau des modules : piles, commutation, commande du vérin, régulateur, carte principale, carte audio, capteurs, antennes." style="display:block;width:100%;height:auto"></a></figure>
+<figure><a href="img/schematic.svg"><img src="img/schematic.svg" alt="Schéma électronique du flotteur au niveau des modules : piles, mesure, commande du vérin, régulateur, carte principale, carte audio, capteurs, antennes." style="display:block;width:100%;height:auto"></a></figure>
 <h3>Le principe, en mouvement</h3>
 <p class="soft">Le flotteur ne change jamais de poids : il change de volume. La démonstration tourne seule ; décoche-la pour piloter le tube à la main.</p>
 <div class="wide"><iframe src="principle.html" height="820" title="Animation du principe" loading="lazy"></iframe></div>
@@ -173,6 +182,9 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 
 <h2 id="etat">Où on en est, honnêtement</h2>
 <div class="grid"><div class="card"><b>Ce qui est fait</b><ul class="yes">{li(done)}</ul></div><div class="card"><b>Ce qui ne l'est pas</b><ul class="no">{li(todo)}</ul></div></div>
+<h3>Ce que les simulations disent de mesurer d'abord</h3>
+<p class="soft">Le logiciel est simulé de bout en bout ; six grandeurs physiques restent estimées et portent presque toute l'incertitude. Dans l'ordre où il faut les lever :</p>
+<div class="card"><table><tr><th>Quoi</th><th>Pourquoi</th><th>Comment</th></tr>{rows(nexts)}</table></div>
 <p class="soft" style="margin-top:14px">Le projet avance d'abord en simulation, jusqu'à une version qu'on estime prête à être construite. Viennent ensuite un prototype en piscine, puis en lac, puis en mer. Aucune date n'est fixée.</p>
 <h3>Ce qu'un flotteur ne fait pas</h3>
 <div class="card"><ul>{li(limits)}</ul></div>

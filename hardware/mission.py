@@ -2,6 +2,8 @@
 
 Répond à la question « le matériel suffit-il ? » selon le rythme d'écoute et le nombre d'extraits par jour.
 Toutes les consommations sont des estimations à remplacer par des mesures sur les vraies cartes.
+Pour l'énergie, le bilan de référence est désormais celui du flotteur simulé, qui compte aussi le vérin et la veille :
+`cargo run --release -p float-twin --bin budget` dans rust/. Ce fichier reste la référence pour les volumes de données.
 Usage : python3 hardware/mission.py [plongées par jour]
 """
 import sys

@@ -20,7 +20,7 @@ The goal: **listen to the sea and measure it, starting with the coasts, with flo
 
 | | |
 |---|---|
-| <img src="docs/img/cut.svg" width="420" alt="Cross-section of the float, version 4"> | **It never changes weight; it changes volume.** A 32 mm tube slides in and out through the bottom of the hull. Out: more volume, the float rises. In: less volume, it sinks.<br><br>**Hull:** 110 mm pressure PVC pipe, glued fittings, one hand-tightened union to open it.<br>**Energy:** 18 alkaline D cells, which also act as ballast.<br>**Brain:** an ESP32 board with a cellular modem and GPS.<br>**Ears:** a hydrophone hanging under the sliding tube.<br><br>About 1.3 m tall, 12 kg, working depth 30 m. Parts cost: 517 to 708 € (347–378 € from prices read at vendors, the rest estimated).<br><br>*(Labels on the drawing are in French for now.)* |
+| <img src="docs/img/cut.svg" width="420" alt="Cross-section of the float, version 4"> | **It never changes weight; it changes volume.** A 32 mm tube slides in and out through the bottom of the hull. Out: more volume, the float rises. In: less volume, it sinks.<br><br>**Hull:** 110 mm pressure PVC pipe, glued fittings, one hand-tightened union to open it.<br>**Energy:** 18 alkaline D cells in series, which also act as ballast.<br>**Brain:** an ESP32 board with a cellular modem and GPS.<br>**Ears:** a hydrophone hanging under the sliding tube.<br><br>About 1.3 m tall, 12 kg, working depth 30 m. Parts cost: 517 to 708 € (347–378 € from prices read at vendors, the rest estimated).<br><br>*(Labels on the drawing are in French for now.)* |
 
 ## A fleet, not a float
 
