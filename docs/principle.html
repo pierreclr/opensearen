@@ -69,7 +69,7 @@ function draw() {
   label("vérin électrique :\nil pousse et il tire", 300, 70, 360, 50); label("intérieur sec", 308, 140, 360, 120);
   label("tube plein et étanche :\nc'est lui le piston", 292, top + 40, 360, 200); label("raccord à compression :\nses deux joints\nserrent le tube", 304, 376, 360, 290);
   label("bouchon du bas, collé", 320, 388, 360, 388); label("partie sortie : le flotteur\ngrossit d'autant", 296, Math.max(424, bottom - 30), 360, 470);
-  label("piles, à côté\ndu vérin", 214, 240, 150, 230, "right"); label("collages PVC", 200, 368, 150, 368, "right"); label("eau du lac", 150, 520, 110, 520, "right");
+  label("piles, à côté\ndu vérin", 214, 240, 150, 230, "right"); label("collages PVC", 200, 368, 150, 368, "right"); label("eau", 150, 520, 110, 520, "right");
   // ---- à droite : le flotteur dans l'eau
   g.fillStyle = "#e9f1f8"; g.fillRect(560, 0, 440, 90); g.fillStyle = WATER; g.fillRect(560, 90, 440, 510);
   const grad = g.createLinearGradient(0, 90, 0, 600); grad.addColorStop(0, "rgba(20,70,130,0)"); grad.addColorStop(1, "rgba(20,70,130,.45)"); g.fillStyle = grad; g.fillRect(560, 90, 440, 510);

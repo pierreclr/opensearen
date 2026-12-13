@@ -15,7 +15,7 @@ CELL_MASS = 0.140                                         # pile D : 133 à 148 
 PLUNGER_OD, STUB = 0.032, 0.040                           # tube plongeur de 32 ; 40 mm dépassent toujours sous le fond
 NEUTRAL = 0.060                                           # litres sortis à l'équilibre, sur 0,160
 BALLAST_HEIGHT = 0.040                                    # lest autour du raccord, au fond
-WATERS = {"lac (eau douce, 10 °C)": 999.7, "Méditerranée": 1028.0, "Manche": 1026.5}
+WATERS = {"eau douce, 10 °C": 999.7, "Méditerranée": 1028.0, "Manche": 1026.5}
 
 section = math.pi * (TUBE_OD / 2) ** 2
 wall_section = section - math.pi * (TUBE_OD / 2 - TUBE_WALL) ** 2
