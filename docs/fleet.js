@@ -3,6 +3,7 @@
 // C'est une illustration du principe : les courants, les vitesses et les durées sont inventés.
 (() => {
   const canvas = document.getElementById("fleet"); if (!canvas) return;
+  const EN = document.documentElement.lang === "en";
   const g = canvas.getContext("2d"), W = 880, H = 440, NET = 105, LIFE = 100, COUNT = 36;      // bande couverte par le réseau ; durée des piles en secondes d'animation
   g.scale(canvas.width / W, canvas.height / H);
   const coast = y => 150 + 30 * Math.sin(y / 70) + 16 * Math.sin(y / 23 + 1);                // la terre est à gauche
@@ -51,7 +52,7 @@
     g.fillStyle = "#d9c7a0"; g.beginPath(); g.moveTo(0, 0); for (let y = 0; y <= H; y += 8) g.lineTo(coast(y), y); g.lineTo(0, H); g.fill();
     g.font = "600 12px -apple-system, system-ui, sans-serif"; g.textAlign = "left";
     for (const p of ports) { g.fillStyle = "#5a4a2a"; g.fillRect(p.x - 12, p.y - 6, 12, 12); g.fillText("port", p.x - 46, p.y + 4); }
-    g.fillStyle = "rgba(255,255,255,.75)"; g.fillText("réseau mobile", coast(408) + 8, 428); g.fillText("au large : le flotteur enregistre et attend", 470, 428);
+    g.fillStyle = "rgba(255,255,255,.75)"; g.fillText(EN ? "mobile network" : "réseau mobile", coast(408) + 8, 428); g.fillText(EN ? "offshore: the float records and waits" : "au large : le flotteur enregistre et attend", 470, 428);
     for (const f of floats) {
       if (f.state !== "lost" && f.trail.length > 1) { g.strokeStyle = "rgba(255,255,255,.22)"; g.beginPath(); f.trail.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); }
       if (f.flash > 0) { g.strokeStyle = `rgba(140,255,170,${f.flash})`; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y, 6 + (0.8 - f.flash) * 22, 0, 7); g.stroke(); g.lineWidth = 1; }
@@ -59,9 +60,10 @@
     }
     for (const b of boats) { g.fillStyle = "#ffe36e"; g.beginPath(); g.moveTo(b.x + 9, b.y); g.lineTo(b.x - 6, b.y - 5); g.lineTo(b.x - 6, b.y + 5); g.fill(); }
     const count = s => floats.filter(f => f.state === s).length, covered = floats.filter(f => f.state !== "lost" && f.x - coast(f.y) < NET).length;
-    const rows = [["#ffffff", `${count("mission")} en mission`], ["#ffb347", `${count("return")} rentrent : piles basses`], ["#ff5a4d", `${count("wait") + count("towed")} à repêcher`], ["#ffe36e", `${stats.recovered} repêchés et relancés`], ["#6f7f8f", `${stats.lost} perdus au large`], ["#8cffaa", `${stats.received} profils reçus`]];
+    const rows = EN ? [["#ffffff", `${count("mission")} on mission`], ["#ffb347", `${count("return")} heading home: low batteries`], ["#ff5a4d", `${count("wait") + count("towed")} to pick up`], ["#ffe36e", `${stats.recovered} picked up and relaunched`], ["#6f7f8f", `${stats.lost} lost offshore`], ["#8cffaa", `${stats.received} profiles received`]]
+      : [["#ffffff", `${count("mission")} en mission`], ["#ffb347", `${count("return")} rentrent : piles basses`], ["#ff5a4d", `${count("wait") + count("towed")} à repêcher`], ["#ffe36e", `${stats.recovered} repêchés et relancés`], ["#6f7f8f", `${stats.lost} perdus au large`], ["#8cffaa", `${stats.received} profils reçus`]];
     g.fillStyle = "rgba(8,24,40,.72)"; g.fillRect(W - 232, 12, 220, 18 * rows.length + 30);
-    g.fillStyle = "#fff"; g.fillText(`${covered} flotteurs sur ${COUNT} joignables`, W - 220, 30);
+    g.fillStyle = "#fff"; g.fillText(EN ? `${covered} of ${COUNT} floats reachable` : `${covered} flotteurs sur ${COUNT} joignables`, W - 220, 30);
     rows.forEach(([c, t], i) => { g.fillStyle = c; g.beginPath(); g.arc(W - 214, 46 + 18 * i, 4, 0, 7); g.fill(); g.fillStyle = "#e8eef3"; g.fillText(t, W - 202, 50 + 18 * i); });
   }
   let last = 0;

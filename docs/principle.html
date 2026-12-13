@@ -21,8 +21,8 @@ html.embed, html.embed body { overflow:hidden; }
     <label>Volume du tube sorti <input id="ml" type="range" min="0" max="160" value="60"> <b id="mlV"></b></label>
   </div>
 </div></main>
+<script>const I18N = { "Flotteur : comment il monte et descend": "Float: how it goes up and down", "Comment le flotteur monte et descend": "How the float goes up and down", "Son poids ne change jamais. Il change de volume : un tube plein et étanche sort plus ou moins sous la coque. Il coulisse dans un raccord à compression dont les joints serrent son extérieur. Pas de piston à fabriquer, pas de vessie.": "Its weight never changes. It changes volume: a solid, sealed tube sticks out more or less under the hull. It slides in a compression fitting whose seals grip its outside. No piston to make, no bladder.", "Démonstration automatique": "Automatic demonstration", "Volume du tube sorti": "Volume of tube out", "À l'équilibre : le flotteur pèse exactement autant que l'eau qu'il déplace. Il reste à sa profondeur.": "At equilibrium: the float weighs exactly as much as the water it displaces. It stays at its depth.", "Le vérin pousse le tube vers le bas : il sort sous la coque. Le flotteur prend plus de place sans peser plus, donc il monte.": "The actuator pushes the tube down: it comes out under the hull. The float takes up more room without weighing more, so it rises.", "Le vérin tire le tube vers le haut : il rentre dans la coque. Le flotteur prend moins de place, donc il descend.": "The actuator pulls the tube up: it goes back into the hull. The float takes up less room, so it sinks.", "Retour à l'équilibre : il s'arrête et tient sa nouvelle profondeur. Le moteur est coupé, il ne consomme plus rien.": "Back to equilibrium: it stops and holds its new depth. The motor is off, it uses no power at all.", "vérin électrique :\nil pousse et il tire": "electric actuator:\nit pushes and pulls", "intérieur sec": "dry inside", "tube plein et étanche :\nc'est lui le piston": "solid, sealed tube:\nit is the piston", "raccord à compression :\nses deux joints\nserrent le tube": "compression fitting:\nits two seals\ngrip the tube", "bouchon du bas, collé": "bottom end cap, glued", "partie sortie : le flotteur\ngrossit d'autant": "part sticking out: the float\ngrows by that much", "piles, à côté\ndu vérin": "batteries, beside\nthe actuator", "collages PVC": "PVC cement joints", "eau": "water", "plus léger que l'eau : il monte": "lighter than water: it rises", "plus lourd que l'eau : il descend": "heavier than water: it sinks", "exactement le poids de l'eau : il ne bouge pas": "exactly the weight of water: it stays put", "Poids : toujours le même": "Weight: always the same", "À toi : pousse le curseur au-dessus de 60 ml pour monter, en dessous pour descendre.": "Your turn: push the slider above 60 ml to rise, below to sink." };</script><script src="i18n.js"></script>
 <script>
-"use strict";
 // Schéma animé : à gauche le bas du flotteur en coupe, à droite le flotteur dans la colonne d'eau.
 const $ = id => document.getElementById(id), g = $("c").getContext("2d"); g.scale(2, 2);
 const state = { ml: 60, target: 60, depth: 15, speed: 0, step: 0, wait: 0, last: 0 };
@@ -46,7 +46,7 @@ function tick(now) {
 }
 function label(text, x, y, tx, ty, align = "left") {
   g.strokeStyle = "#444"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); g.fillStyle = "#444"; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill();
-  g.font = "600 14px -apple-system, system-ui, sans-serif"; g.textAlign = align; g.fillStyle = "#111"; text.split("\n").forEach((line, i) => g.fillText(line, tx + (align === "left" ? 6 : -6), ty + 5 + 17 * i));
+  g.font = "600 14px -apple-system, system-ui, sans-serif"; g.textAlign = align; g.fillStyle = "#111"; t(text).split("\n").forEach((line, i) => g.fillText(line, tx + (align === "left" ? 6 : -6), ty + 5 + 17 * i));
 }
 function draw() {
   const f = state.ml / 160, WATER = "#bfdcf2", moving = Math.abs(state.target - state.ml) > 0.5 ? Math.sign(state.target - state.ml) : 0;
@@ -84,10 +84,10 @@ function draw() {
   if (Math.abs(state.speed) > 0.03) { const up = state.speed > 0, ax = x + 48, ay = y + 40; g.strokeStyle = g.fillStyle = "#1c3fa8"; g.lineWidth = 4; g.beginPath(); g.moveTo(ax, ay + (up ? 22 : -22)); g.lineTo(ax, ay + (up ? -14 : 14)); g.stroke();
     g.beginPath(); g.moveTo(ax - 9, ay + (up ? -12 : 12)); g.lineTo(ax + 9, ay + (up ? -12 : 12)); g.lineTo(ax, ay + (up ? -26 : 26)); g.fill(); }
   g.font = "600 14px -apple-system, system-ui, sans-serif"; g.fillStyle = "#111"; g.textAlign = "left";
-  const out = state.ml / 8.04, verdict = state.ml > 62 ? "plus léger que l'eau : il monte" : state.ml < 58 ? "plus lourd que l'eau : il descend" : "exactement le poids de l'eau : il ne bouge pas";
-  g.fillText(`Poids : toujours le même`, 620, 30); g.fillText(`Tube sorti de ${out.toFixed(1).replace(".", ",")} cm, soit ${Math.round(state.ml)} ml de volume`, 620, 50); g.fillText(verdict, 620, 70);
+  const out = state.ml / 8.04, verdict = t(state.ml > 62 ? "plus léger que l'eau : il monte" : state.ml < 58 ? "plus lourd que l'eau : il descend" : "exactement le poids de l'eau : il ne bouge pas");
+  g.fillText(t("Poids : toujours le même"), 620, 30); g.fillText(EN ? `Tube out by ${out.toFixed(1)} cm, that is ${Math.round(state.ml)} ml of volume` : `Tube sorti de ${out.toFixed(1).replace(".", ",")} cm, soit ${Math.round(state.ml)} ml de volume`, 620, 50); g.fillText(verdict, 620, 70);
   $("mlV").textContent = Math.round(state.ml) + " ml";
-  $("caption").textContent = $("auto").checked ? STEPS[state.step].text : "À toi : pousse le curseur au-dessus de 60 ml pour monter, en dessous pour descendre.";
+  $("caption").textContent = t($("auto").checked ? STEPS[state.step].text : "À toi : pousse le curseur au-dessus de 60 ml pour monter, en dessous pour descendre.");
 }
 requestAnimationFrame(tick);
 </script></body></html>

@@ -8,7 +8,7 @@ A length of plumbing pipe, an electric actuator, store-bought batteries and a hy
 
 ![One dive, from the surface and back](docs/img/cycle.en.svg)
 
-**Project site (in French): https://pierreclr.github.io/opensearen/**
+**Project site: https://pierreclr.github.io/opensearen/en.html** ([in French](https://pierreclr.github.io/opensearen/))
 
 ## Why
 

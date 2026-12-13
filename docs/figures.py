@@ -78,3 +78,36 @@ def loop():
     b += f'<text x="700" y="198" font-size="13" fill="{SOFT}">« un flotteur</text><text x="700" y="215" font-size="13" fill="{SOFT}">est à repêcher</text><text x="700" y="232" font-size="13" fill="{SOFT}">près de chez vous »</text>'
     b += f'<path d="M835 440 Q835 510 635 510" stroke="{GREEN}" stroke-width="3" fill="none" marker-end="url(#a{GREEN[1:]})"/>'
     return frame(1000, 570, b)
+
+# Version anglaise des schémas : chaque texte français, entier, et sa traduction.
+EN = {
+    "18 piles D en série": "18 D cells in series", "27 V neuves": "27 V when new", "18 V en fin de vie": "18 V at end of life", "Mesure": "Metering", "tension et courant :": "voltage and current:", "état des piles,": "battery state,",
+    "effort du vérin": "actuator effort", "Commande du vérin": "Actuator driver", "pont en H, 6,5 à 45 V": "H-bridge, 6.5 to 45 V", "limite le courant à 2 A": "limits current to 2 A", "Vérin 12 V": "12 V actuator",
+    "commandé par impulsions": "driven by pulses", "quelques secondes à la fois": "a few seconds at a time", "Régulateur 5 V": "5 V regulator", "abaisseur, 5,3 à 36 V": "step-down, 5.3 to 36 V", "1 mA au repos": "1 mA when idle",
+    "Carte principale": "Main board", "5 V par sa prise USB-C": "5 V through its USB-C port", "fabrique son propre 3,3 V": "makes its own 3.3 V", "Carte audio": "Audio board", "5 V et 3,3 V": "5 V and 3.3 V",
+    "préamplificateur + hydrophone": "preamplifier + hydrophone", "Capteurs": "Sensors", "3,3 V : pression, température,": "3.3 V: pressure, temperature,", "lumière, baromètre, fuite": "light, barometer, leak",
+    "tension des piles (18 à 27 V)": "battery voltage (18 to 27 V)", "3,3 V": "3.3 V", "Pourquoi une seule série de 18 ?": "Why a single string of 18?",
+    "La commande du vérin s'arrête sous 6,5 V. Six piles en série": "The actuator driver stops below 6.5 V. Six cells in series", "y tombent, sous charge, bien avant d'être vides.": "fall to it under load, well before they are empty.",
+    "Dix-huit en série restent au-dessus jusqu'au bout,": "Eighteen in series stay above it to the end,", "et il n'y a plus de carte de commutation à concevoir.": "and there is no switching board left to design.",
+    "Le flotteur": "The float", "en surface,": "at the surface,", "quelques minutes": "a few minutes", "Le serveur": "The server", "reçoit, range,": "receives, files,", "décide de la suite": "decides what comes next",
+    "1 · Son état": "1 · Its state", "position GPS, piles, alertes · 40 octets": "GPS position, batteries, alerts · 40 bytes", "2 · Ses détections": "2 · Its detections",
+    "heure, durée, empreinte du son · 120 octets chacune": "time, duration, sound fingerprint · 120 bytes each", "3 · Des extraits sonores choisis": "3 · Selected sound clips",
+    "le son brut, pour l'archive · environ 500 ko chacun": "raw sound, for the archive · about 500 kB each", "4 · Accusé de réception": "4 · Acknowledgement", "le flotteur peut effacer ce qui est arrivé": "the float can erase what has arrived",
+    "5 · Sa prochaine mission": "5 · Its next mission", "profondeur, durée, rythme d'écoute · 16 octets": "depth, duration, listening rate · 16 bytes",
+    "Un seul échange par remontée. Sans réseau, le flotteur garde tout et suit son programme par défaut.": "A single exchange per surfacing. Without network, the float keeps everything and follows its default program.",
+    "Les flotteurs": "The floats", "plongent, écoutent,": "dive, listen,", "dérivent avec l'eau": "drift with the water", "rassemble ce que": "gathers what", "chaque flotteur envoie": "each float sends",
+    "La carte des courants": "The current map", "corrigée par la dérive": "corrected by the drift", "que les flotteurs ont mesurée": "the floats measured", "Les missions": "The missions", "une profondeur par flotteur :": "one depth per float:",
+    "rester, s'écarter, rentrer": "stay, move away, come home", "positions, sons, mesures": "positions, sounds, measurements", "où chaque courant emmène": "where each current leads", "Les gens": "The people",
+    "construisent, mettent à l'eau,": "build, launch,", "repêchent, relancent": "pick up, relaunch", "L'archive ouverte": "The open archive", "sons bruts et mesures, pour tous": "raw sound and measurements, for all",
+    "« un flotteur": "“a float", "est à repêcher": "needs picking up", "près de chez vous »": "near you”",
+}
+SAME = {"ESP32-S3, modem, GPS", "5 V"}                      # textes identiques dans les deux langues
+
+def en(svg):
+    """Le même schéma en anglais. Échoue si un texte n'a pas de traduction : on ne publie pas un schéma à moitié traduit."""
+    import re
+    def swap(m):
+        text = m.group(1)
+        assert text in EN or text in SAME, f"schéma : pas de traduction anglaise pour « {text} »"
+        return ">" + EN.get(text, text) + "</text>"
+    return re.sub(r">([^<>]+)</text>", swap, svg)

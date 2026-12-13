@@ -7,7 +7,7 @@ ce qui est testé, et ce qui reste à prouver.
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware"))
-import budget, cost, plans, figures
+import budget, cost, plans, figures, en
 
 fr = lambda v, n=1: f"{v:.{n}f}".replace(".", ",")
 ballast, total, margin = budget.balance(budget.WATERS["Méditerranée"])
@@ -101,11 +101,19 @@ def price(ids):
     rows = [cost.items[i] for i in ids]; low, high = sum(r[2] for r in rows), sum(r[3] for r in rows)
     return ("" if all(r[4] == "relevé" for r in rows) else "environ ") + cost.euros(low, high)
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 for name, svg in [("loop", figures.loop()), ("exchange", figures.exchange()), ("power", figures.power())]:
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img", name + ".svg"), "w", encoding="utf-8").write(svg)
+    open(os.path.join(HERE, "img", name + ".svg"), "w", encoding="utf-8").write(svg)
+    open(os.path.join(HERE, "img", name + ".en.svg"), "w", encoding="utf-8").write(figures.en(svg))
+
+TITLE = "OpenSearen : un flotteur open source pour écouter la mer"
+# Qui ne lit pas le français arrive sur la version anglaise, sauf s'il a choisi le français (lien du menu, retenu par le navigateur).
+REDIRECT = """<script>try { var chosen = localStorage.getItem("lang"), french = /^fr/i.test(navigator.language || "fr"); if (/[?&]lang=fr/.test(location.search)) localStorage.setItem("lang", "fr"); else if (chosen === "en" || (!chosen && !french)) location.replace("en.html" + location.hash); } catch (e) {}</script>"""
 
 html = f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>OpenSearen : un flotteur open source pour écouter la mer</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><title>{TITLE}</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="alternate" hreflang="fr" href="https://pierreclr.github.io/opensearen/"><link rel="alternate" hreflang="en" href="https://pierreclr.github.io/opensearen/en.html"><link rel="alternate" hreflang="x-default" href="https://pierreclr.github.io/opensearen/en.html">
+{REDIRECT}
 <style>
 :root {{ --bg:#f4f6f8; --panel:#fff; --ink:#15202b; --soft:#5d6b78; --line:#dde3e9; --sea:#0f5e9c; --deep:#0b2f4f; --warm:#e8792a; }}
 @media (prefers-color-scheme: dark) {{ :root {{ --bg:#0d151c; --panel:#15212b; --ink:#e8eef3; --soft:#93a3b1; --line:#263744; --sea:#5aa9e6; --deep:#081019; }} }}
@@ -129,7 +137,7 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <header><div><span class="tag">OpenSearen · projet open source · licence MIT · en cours de conception</span>
 <h1>Un flotteur à construire soi-même, pour écouter et mesurer la mer</h1>
 <p>Un tube de plomberie, un vérin, des piles du commerce et un hydrophone. On le met à l'eau, il plonge, il écoute et il mesure, il remonte dire où il est. Les plans sont libres : un lycée, un club de voile ou un curieux peut construire le sien, et rejoindre la flotte. Personne n'y arrivera seul : le projet existe si ceux qui enseignent, naviguent et étudient la mer s'y mettent ensemble.</p></div></header>
-<nav><div><a href="#but">Le but</a><a href="#flotteur">Le flotteur</a><a href="#flotte">La flotte</a><a href="#ensemble">À plusieurs</a><a href="#etat">Où on en est</a><a href="#questions">Questions ouvertes</a><a href="#cout">Le coût</a><a href="#chemin">Le chemin</a><a href="#reve">Le rêve</a><a href="#appel">Participer</a><a href="https://github.com/pierreclr/opensearen">GitHub</a></div></nav>
+<nav><div><a href="#but">Le but</a><a href="#flotteur">Le flotteur</a><a href="#flotte">La flotte</a><a href="#ensemble">À plusieurs</a><a href="#etat">Où on en est</a><a href="#questions">Questions ouvertes</a><a href="#cout">Le coût</a><a href="#chemin">Le chemin</a><a href="#reve">Le rêve</a><a href="#appel">Participer</a><a href="en.html" lang="en" onclick="try{{localStorage.setItem('lang','en')}}catch(e){{}}">English</a><a href="https://github.com/pierreclr/opensearen">GitHub</a></div></nav>
 <main>
 <h2 id="but">Le but</h2>
 <blockquote>Écouter et mesurer la mer, en commençant par les côtes, là où les instruments des scientifiques vont peu, avec des flotteurs assez simples pour être construits et relancés par n'importe qui. Et en faire une archive ouverte de sons bruts, que la recherche pourra réanalyser à mesure que ses méthodes progressent.</blockquote>
@@ -228,6 +236,11 @@ for (const frame of document.querySelectorAll("iframe:not([data-fixed])")) {{
   frame.addEventListener("load", watch); if (frame.contentDocument && frame.contentDocument.readyState === "complete") watch();
 }}
 </script></body></html>"""
+# La version anglaise : même en-tête, même style, mêmes scripts ; seul le corps change (docs/en.py).
+i, j = html.index("<header>"), html.index("</main>")
+head = html[:i].replace('<html lang="fr">', '<html lang="en">').replace(TITLE, en.TITLE).replace(REDIRECT, "")
+assert 'lang="en"' in head and en.TITLE in head and "location.replace" not in head
 if __name__ == "__main__":
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "w", encoding="utf-8").write(html)
-    print("docs/index.html écrit")
+    open(os.path.join(HERE, "index.html"), "w", encoding="utf-8").write(html)
+    open(os.path.join(HERE, "en.html"), "w", encoding="utf-8").write(head + en.body(sys.modules[__name__]) + html[j:])
+    print("docs/index.html et docs/en.html écrits")

@@ -180,9 +180,9 @@ function pick(x, y) {
 }
 function select(part, center) {
   selected = part ? keyOf(part) : null;
-  const info = part && part.info, row = (label, text) => text ? `<dt>${label}</dt><dd>${text}</dd>` : "";
-  $("info").innerHTML = part ? `<h2>${part.name}</h2><p class="group">${GROUPS[part.group]}</p><dl>${row("Ce que ça fait", info.role)}${row("De quoi c'est fait", info.made)}${row("Comment c'est assemblé", info.join)}${row("Branchements et chiffres", info.link)}${row("Où ça en est", info.source)}</dl>`
-    : "<h2>Clique sur une pièce</h2><p class='group'>ou choisis-la dans la liste. Chaque pièce dit ce qu'elle fait, de quoi elle est faite et comment elle est assemblée.</p>";
+  const info = part && part.info, row = (label, text) => text ? `<dt>${t(label)}</dt><dd>${t(text)}</dd>` : "";
+  $("info").innerHTML = part ? `<h2>${t(part.name)}</h2><p class="group">${t(GROUPS[part.group])}</p><dl>${row("Ce que ça fait", info.role)}${row("De quoi c'est fait", info.made)}${row("Comment c'est assemblé", info.join)}${row("Branchements et chiffres", info.link)}${row("Où ça en est", info.source)}</dl>`
+    : `<h2>${t("Clique sur une pièce")}</h2><p class='group'>${t("ou choisis-la dans la liste. Chaque pièce dit ce qu'elle fait, de quoi elle est faite et comment elle est assemblée.")}</p>`;
   if (part && center) { const zs = [...part.faces.flatMap(f => f.p.map(p => p[2])), ...part.wires.flat().map(p => p[2])]; view.focus = (Math.min(...zs) + Math.max(...zs)) / 2 + (part.fixed ? 0 : Number($("pull").value)); }
   for (const b of document.querySelectorAll("#list button")) b.classList.toggle("on", b.dataset.key === selected);
   draw();
@@ -190,8 +190,8 @@ function select(part, center) {
 function fillList() {
   const seen = new Set(); let html = "";
   for (const [group, title] of Object.entries(GROUPS)) {
-    html += `<h3><label><input type="checkbox" data-group="${group}" checked> ${title}</label></h3>`;
-    for (const p of parts) if (p.group === group && !seen.has(keyOf(p))) { seen.add(keyOf(p)); html += `<button data-key="${keyOf(p)}">${p.name}</button>`; }
+    html += `<h3><label><input type="checkbox" data-group="${group}" checked> ${t(title)}</label></h3>`;
+    for (const p of parts) if (p.group === group && !seen.has(keyOf(p))) { seen.add(keyOf(p)); html += `<button data-key="${keyOf(p)}">${t(p.name)}</button>`; }
   }
   $("list").innerHTML = html;
   for (const b of document.querySelectorAll("#list button")) b.addEventListener("click", () => select(parts.find(p => keyOf(p) === b.dataset.key), true));
@@ -200,7 +200,7 @@ function fillList() {
 const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, focus: view.focus, moved: false, pan: e.shiftKey || e.button !== 0 }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", e => {
-  if (!drag) { const p = pick(...at(e)), key = p ? keyOf(p) : null; if (key !== hovered) { hovered = key; canvas.style.cursor = p ? "pointer" : "grab"; canvas.title = p ? p.name : ""; draw(); } return; }
+  if (!drag) { const p = pick(...at(e)), key = p ? keyOf(p) : null; if (key !== hovered) { hovered = key; canvas.style.cursor = p ? "pointer" : "grab"; canvas.title = p ? t(p.name) : ""; draw(); } return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
   if (drag.pan) view.focus = drag.focus + dy / (canvas.clientHeight / 1750 * view.zoom);
   else { view.yaw = drag.yaw + dx * 0.01; view.pitch = Math.min(1.4, Math.max(-1.0, drag.pitch + dy * 0.006)); }

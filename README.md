@@ -8,7 +8,7 @@ Un tube de plomberie, un vérin électrique, des piles du commerce et un hydroph
 
 ![Une plongée, de la surface à la surface](docs/img/cycle.svg)
 
-**Le site du projet : https://pierreclr.github.io/opensearen/**
+**Le site du projet : https://pierreclr.github.io/opensearen/** ([en anglais](https://pierreclr.github.io/opensearen/en.html))
 
 ## Pourquoi
 

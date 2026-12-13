@@ -12,5 +12,7 @@ Le site du projet. HTML, JavaScript et canvas, sans bibliothèque. Ouvrir `index
 | `model.html`, `model.js` | La maquette 3D, pièce par pièce : ce que fait chaque pièce, de quoi elle est faite, où elle s'achète, ce qui reste à vérifier. |
 | `plans.html` | Les plans et les calculs. Produits par `python3 hardware/plans.py`. |
 | `figures.py` | Les schémas (boucle de la flotte, échange à chaque remontée) et les pictogrammes de la liste de courses, en SVG. |
+| `en.html`, `en.py` | La page en anglais et son texte. Le français de `build.py` fait référence ; `build.py` écrit les deux pages. Un visiteur dont le navigateur n'est pas en français arrive sur la page anglaise ; un lien du menu permet de changer. |
+| `i18n.js`, `model.en.js` | L'anglais des pages intégrées (principe, flotteur simulé, maquette), affiché avec `?lang=en`. Le texte français reste dans chaque page ; sa traduction est dans un dictionnaire à côté. |
 | `fleet.js` | L'animation de flotte de la page principale. Illustrative : ses courants et ses chiffres sont inventés, et elle le dit. |
 | `img/` | Les figures des README. `cut.svg` vient de `hardware/plans.py`. |
