@@ -9,6 +9,7 @@ The software base of the project. No external crates.
 | `core` (`float-core`) | The float's decision logic, `no_std`, no allocation: dive phases, checks on orders received, fallback programme without network, alarms, duty-cycled listening. `pilot.rs` drives the actuator to hold a depth. `wire.rs` holds the messages (state, detection, mission) and their compact CBOR encoding. This is the code meant to run on the board. |
 | `sim` (`float-sim`) | The virtual world around that logic: depth, batteries, network, server. `nc.rs` reads Copernicus current files, `sea.rs` holds the sea, `drift.rs` drifts a float on it. |
 | `twin` (`float-twin`) | The simulated twin: the on-board code runs unchanged, inside a world simulated second by second (buoyancy, drag, actuator and its current, noisy pressure sensor, batteries, GPS, modem, server). Messages exchanged are the real bytes. Physical constants are estimates; nothing is measured. |
+| `server` (`float-server`) | The network side: receives the state of each surfacing float, refuses replayed or malformed messages, derives the drift it went through, corrects its current map and replies with the next mission. A small test HTTP server comes with it (`cargo run -p float-server`), with no encryption or signature: development only. |
 
 ```sh
 cargo test
@@ -39,6 +40,27 @@ What the simulation taught us:
 
 Still estimated, and weighing heavily: the actuator's real current, how much the hull shrinks under pressure (it sets the effort needed to hold a depth), the board's consumption while listening, the cells' real capacity under short current peaks.
 
+## The fleet: what the simulation says
+
+`cargo run --release -p float-sim -- fleet surface.nc 30m.nc 1000` launches a thousand floats from seven ports through 2024, on real currents. The real server drives them with the real messages; each float checks the order it receives with the on-board logic, drifts in the chosen layer and spends the energy measured on the full simulated float. At half battery the server brings it back towards a port; a boat goes out up to 30 km.
+
+| What the server knows about currents | Recovered | Aground | Left the area | Flat at sea |
+|---|---|---|---|---|
+| Nothing: each float learns from its own drift | 50 % | 18 % | 16 % | 17 % |
+| Nothing, and drifts are shared between neighbours | 48 % | 21 % | 16 % | 14 % |
+| A three-day-old map, corrected by each float's drift | 52 % | 20 % | 16 % | 13 % |
+| Exact currents (ceiling, impossible in practice) | 63 % | 8 % | 17 % | 12 % |
+
+What we take from it:
+
+- **One float in two comes back** with no current map at all: its own drift, measured at each surfacing, is enough to guide it. A three-day-old map adds almost nothing.
+- **Sharing drifts between neighbours does not help**, contrary to what we hoped: the farther we share, the more floats run aground (51 % recovered sharing within 5 km, 47 % within 80 km). Near the coast the current changes too quickly from place to place.
+- **Knowing currents better would mostly avoid groundings**: 8 % with exact currents, against 18 to 21 %.
+- **The network is there three surfacings out of four**, and the link weighs about a hundred bytes per float per day, sound excluded.
+- **A mission lasts three to four weeks** with dives to 30 m, which are costly for the actuator.
+
+Caveats: one year, one area, which 16 % of floats leave; a 4 km grid that sees the shore poorly; floats spread over 250 days, so rarely close to each other; a light float model, not the full twin; "recovered" assumes a boat goes out every time.
+
 ## Real currents
 
 `drift` needs two files from the Copernicus Marine Service, product *Mediterranean Sea Physics Reanalysis* (doi:10.48670/mds-00375), dataset *Currents, daily*: one at 1 m depth, one at 30 m, same area and period. A free account is required; the files are not in this repository. We used 41–44.5 °N, 2.5–10 °E, the year 2024.
@@ -67,4 +89,4 @@ Caveats:
 
 ## Not there yet
 
-Message signing, the server and its mission planner, a whole fleet correcting a shared current map, tides and resting on the seabed, and the board itself (ESP32-S3, which needs Espressif's Rust toolchain).
+Message signing and encryption, receiving detections and sound on the server, tides and resting on the seabed, the full twin talking to the server, and the board itself (ESP32-S3, which needs Espressif's Rust toolchain).

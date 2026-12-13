@@ -6,3 +6,4 @@ license.workspace = true
 
 [dependencies]
 float-core = { path = "../core" }
+float-server = { path = "../server" }

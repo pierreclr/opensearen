@@ -7,10 +7,18 @@ name = "float-core"
 version = "0.1.0"
 
 [[package]]
+name = "float-server"
+version = "0.1.0"
+dependencies = [
+ "float-core",
+]
+
+[[package]]
 name = "float-sim"
 version = "0.1.0"
 dependencies = [
  "float-core",
+ "float-server",
 ]
 
 [[package]]

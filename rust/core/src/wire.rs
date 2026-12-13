@@ -117,6 +117,15 @@ impl<'a> Reader<'a> {
         self.head(4)
     }
 
+    /// Entier avec signe : positif (type 0) ou négatif (type 1, qui code -1 - n).
+    pub fn int(&mut self) -> Option<i64> {
+        match self.buf.get(self.pos)? >> 5 {
+            0 => i64::try_from(self.head(0)?).ok(),
+            1 => Some(-1 - i64::try_from(self.head(1)?).ok()?),
+            _ => None,
+        }
+    }
+
     pub fn bool(&mut self) -> Option<bool> {
         match self.take(1)?[0] {
             0xf5 => Some(true),
@@ -160,6 +169,27 @@ impl State {
         w.uint(self.alarm as u64);
         w.uint(self.missed as u64);
         w.finish()
+    }
+}
+
+impl State {
+    /// Côté serveur. Tout message mal formé, d'une autre version ou avec des octets en trop est refusé.
+    pub fn decode(buf: &[u8]) -> Option<State> {
+        let mut r = Reader::new(buf);
+        if r.array()? != 10 || r.uint()? != VERSION || r.uint()? != KIND_STATE {
+            return None;
+        }
+        let s = State {
+            float_id: u32::try_from(r.uint()?).ok()?,
+            counter: u32::try_from(r.uint()?).ok()?,
+            time_s: r.uint()?,
+            lat_e5: i32::try_from(r.int()?).ok()?,
+            lon_e5: i32::try_from(r.int()?).ok()?,
+            battery_mwh: u32::try_from(r.uint()?).ok()?,
+            alarm: u8::try_from(r.uint()?).ok()?,
+            missed: u8::try_from(r.uint()?).ok()?,
+        };
+        r.done().then_some(s)
     }
 }
 
@@ -266,4 +296,15 @@ mod tests {
         let s = State { float_id: 1, counter: 1, time_s: 1, lat_e5: 1, lon_e5: 1, battery_mwh: 1, alarm: 0, missed: 0 };
         assert_eq!(s.encode(&mut [0u8; 4]), None);
     }
+    #[test]
+    fn a_state_survives_the_round_trip_even_south_and_west() {
+        let s = State { float_id: 7, counter: 300, time_s: 1_800_000_000, lat_e5: -3_385_000, lon_e5: -7_012_345, battery_mwh: 123_456, alarm: 1, missed: 2 };
+        let mut buf = [0u8; 64];
+        let n = s.encode(&mut buf).unwrap();
+        assert_eq!(State::decode(&buf[..n]), Some(s));
+        assert_eq!(State::decode(&buf[..n - 1]), None);
+        buf[n] = 0;
+        assert_eq!(State::decode(&buf[..n + 1]), None);
+    }
+
 }

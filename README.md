@@ -43,7 +43,7 @@ Sans moteur, un flotteur peut quand même choisir sa profondeur, et les courants
 |---|---|
 | [`docs/`](docs/) | Le site du projet : animation du principe, maquette 3D démontable, plans, animation de flotte. Ouvrir `docs/index.html`, ou voir le site en ligne. |
 | [`hardware/`](hardware/) | Cotes, tenue de la coque, masse et équilibre, coût pièce par pièce, bilan quotidien d'énergie et de données. Python simple, sans dépendance. |
-| [`rust/`](rust/) | `float-core` : la logique de décision du flotteur et ses messages, le même code à bord et en simulation. `float-sim` : le monde virtuel où il tourne, dont la dérive sur courants réels. Aucune bibliothèque externe. |
+| [`rust/`](rust/) | `float-core` : la logique de décision du flotteur et ses messages, le même code à bord et en simulation. `float-twin` : le flotteur simulé complet. `float-server` : le serveur de la flotte. `float-sim` : la flotte sur courants réels. Aucune bibliothèque externe. |
 | [`GRAVEYARD.md`](GRAVEYARD.md) | Le cimetière : les idées essayées ou envisagées puis écartées, et pourquoi. **À lire avant de proposer un changement.** |
 
 ## Essayer

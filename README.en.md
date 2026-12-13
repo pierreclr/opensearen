@@ -43,7 +43,7 @@ With no motor, a float can still choose its depth, and currents differ with dept
 |---|---|
 | [`docs/`](docs/README.en.md) | The project site (French): principle animation, 3D model you can take apart, drawings, fleet animation. Open `docs/index.html`. |
 | [`hardware/`](hardware/README.en.md) | Dimensions, hull strength, mass and trim, cost per part, daily energy and data budget. Plain Python, no dependencies. |
-| [`rust/`](rust/README.en.md) | `float-core`: the float's decision logic and messages, the same code on the board and in simulation. `float-sim`: the virtual world it runs in, including drift on real currents. No external crates. |
+| [`rust/`](rust/README.en.md) | `float-core`: the float's decision logic and messages, the same code on the board and in simulation. `float-twin`: the full simulated float. `float-server`: the fleet server. `float-sim`: the fleet on real currents. No external crates. |
 | [`GRAVEYARD.en.md`](GRAVEYARD.en.md) | Ideas we tried or considered and dropped, and why. **Read it before proposing a change.** |
 
 ## Try it

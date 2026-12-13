@@ -1,6 +1,7 @@
 //! Monde virtuel minimal autour de la vraie logique du flotteur : une colonne d'eau, des piles, un réseau, un serveur.
 //! Sert à vérifier le comportement et l'autonomie sur des scénarios. Les courants et la dérive viendront ensuite.
 mod drift;
+mod fleet;
 mod nc;
 mod sea;
 
@@ -148,8 +149,44 @@ fn drift_report(paths: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// Une flotte sur les courants réels, avec le vrai serveur : `float-sim fleet surface.nc fond.nc [flotteurs...]`
+fn fleet_report(args: &[String]) -> Result<(), String> {
+    use fleet::{run, Knows};
+    if args.len() < 2 { return Err("usage : float-sim fleet surface.nc 30m.nc [nombre de flotteurs...]".into()); }
+    let sea = sea::Sea::load(&[args[0].as_str(), args[1].as_str()])?;
+    let sizes: Vec<u32> = if args.len() > 2 { args[2..].iter().filter_map(|a| a.parse().ok()).collect() } else { vec![10, 100, 400] };
+    println!("Flotte sur les courants réels, pilotée par le serveur. Bateaux de collecte prêts à sortir à 30 km de 16 ports ; piles : 190 Wh.");
+    println!("Le flotteur rentre à mi-piles. « en mer » : piles vides sans avoir été repêché.\n");
+    println!("{:>9}  {:44} {:>8} {:>8} {:>8} {:>8} {:>7} {:>8} {:>10}", "flotteurs", "ce que le serveur sait", "repêchés", "échoués", "sortis", "en mer", "jours", "réseau", "octets/j");
+    for &n in &sizes {
+        for (name, knows, shared) in [("rien, chaque flotteur apprend seul", Knows::Nothing, false), ("rien, les dérives sont partagées", Knows::Nothing, true),
+                                      ("carte vieille de 3 jours, chacun seul", Knows::Stale { lag_days: 3.0 }, false), ("carte vieille de 3 jours, dérives partagées", Knows::Stale { lag_days: 3.0 }, true),
+                                      ("les courants exacts (plafond impossible)", Knows::Truth, false)] {
+            let o = run(&sea, n, knows, shared, 30.0, 40.0);
+            let pct = |x: u32| format!("{:.0} %", 100.0 * x as f32 / o.floats as f32);
+            println!("{:>9}  {:44} {:>8} {:>8} {:>8} {:>8} {:>7.0} {:>8} {:>10.0}", n, name, pct(o.collected), pct(o.beached), pct(o.left), pct(o.flat), o.days, format!("{:.0} %", o.contact * 100.0), o.bytes as f32 / (o.days * o.floats as f32).max(1.0));
+        }
+        println!();
+    }
+    // jusqu'où la dérive d'un flotteur renseigne-t-elle ses voisins ?
+    let n = *sizes.last().unwrap_or(&400);
+    println!("Portée du partage, pour {n} flotteurs sans carte :");
+    for reach in [5.0, 10.0, 20.0, 40.0, 80.0] {
+        let o = run(&sea, n, Knows::Nothing, true, 30.0, reach);
+        println!("  dérives partagées jusqu'à {:>2.0} km : {:.0} % repêchés, {:.0} % échoués", reach, 100.0 * o.collected as f32 / n as f32, 100.0 * o.beached as f32 / n as f32);
+    }
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("fleet") {
+        if let Err(e) = fleet_report(&args[2..]) {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if args.get(1).map(String::as_str) == Some("drift") {
         if let Err(e) = drift_report(&args[2..]) {
             eprintln!("Erreur : {e}");

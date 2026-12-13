@@ -40,9 +40,9 @@ costs = [(name, cost.euros(low, high), {'Coque': 'tube de 110, bouchon, union, r
 done = ["Le principe de plongée, expliqué par une animation.", "Une maquette 3D pièce par pièce, où chaque pièce dit d'où elle vient et ce qu'elle coûte.",
         "Les calculs : tenue de la coque à la pression, efforts, masse, stabilité.", "Le programme du flotteur : décisions, pilotage du tube, messages. Il tourne dans un flotteur simulé, visible sur cette page.",
         "Un bilan d'énergie tiré de cette simulation, poste par poste, et le choix des piles qui en découle.", "Le schéma électronique au niveau des modules, contrôlé dans KiCad.",
-        "Un simulateur de dérive sur les courants réels de la Méditerranée.", "Une liste de pièces du commerce, avec leurs prix relevés chez un fournisseur."]
+        "Le serveur de la flotte, et une flotte de mille flotteurs simulée avec lui sur les courants réels de la Méditerranée.", "Une liste de pièces du commerce, avec leurs prix relevés chez un fournisseur."]
 todo = ["Aucune pièce n'a encore été achetée ni assemblée : tout ce qui précède est du calcul.", "L'étanchéité du tube qui coulisse est le premier essai à faire : c'est le pari technique du projet, et la seule pièce qu'on ne sait pas simuler.",
-        "L'écoute n'a jamais été testée, et le préamplificateur de l'hydrophone reste à dessiner.", "Le serveur, la signature des messages et la simulation d'une flotte entière restent à faire.",
+        "L'écoute n'a jamais été testée, et le préamplificateur de l'hydrophone reste à dessiner.", "Les messages ne sont ni signés ni chiffrés, et le serveur ne reçoit pas encore le son.",
         "Le programme n'a pas encore tourné sur une vraie carte.", "Les règles pour laisser dériver un objet en mer ne sont pas encore vérifiées."]
 # ce que les simulations désignent comme prochaines mesures, dans l'ordre : (quoi, pourquoi, comment)
 nexts = [("Le joint qui glisse", "S'il fuit, il n'y a pas de flotteur. Son frottement entre aussi dans la consommation du vérin.", "Un bouchon, la traversée, le raccord et 40 cm de tube de 32 : cent allers-retours sous 5 bars d'eau, effort mesuré."),
@@ -81,7 +81,7 @@ actors = [
     ("Opérateurs de réseau mobile ou satellite", "Quelques liaisons de données ouvertes aux flotteurs.", "Une part visible dans un projet scientifique et éducatif ouvert."),
     ("Développeurs et bricoleurs", "Le logiciel embarqué, le serveur, la simulation, les pièces à imprimer.", "Un projet libre de bout en bout, où chaque contribution finit en mer.")]
 phases = [
-    ("Phase 0 · Sur le papier", "Où on en est. Plans, calculs, simulation du flotteur et de la flotte, jusqu'à une version qu'on estime prête à construire. Le flotteur seul est simulé ; la flotte et le serveur restent à faire. Puis des essais pièce par pièce, et un prototype en piscine."),
+    ("Phase 0 · Sur le papier", "Où on en est. Plans, calculs, simulation du flotteur et de la flotte, jusqu'à une version qu'on estime prête à construire. Le flotteur, le serveur et la flotte sont simulés. Viennent ensuite des essais pièce par pièce, puis un prototype en piscine."),
     ("Phase 1 · Les côtes de France", "Méditerranée, Atlantique, Manche : trois mers très différentes pour éprouver le même flotteur, avec ou sans marée, en eau calme ou agitée. Des flotteurs près des côtes, reliés par le réseau mobile, mis à l'eau et repêchés par des lycées, des clubs et des navires de chaque région. Un financement participatif en France pour les premiers exemplaires."),
     ("Phase 2 · Le monde", "Avec une liaison par satellite, la côte n'est plus une limite pour les données : un flotteur peut donner des nouvelles du large. Des kits, d'autres pays, une campagne internationale. Il restera à résoudre ce que devient un flotteur que personne ne peut aller chercher.")]
 people = [("Un ou une prof de sciences de l'ingénieur", "pour en faire un projet de première ou de terminale, dans un lycée du littoral."), ("Quelqu'un qui va en mer", "école de voile, club, plaisancier : pour mettre à l'eau, puis repêcher."),
@@ -116,7 +116,7 @@ h1 {{ font-size:40px; line-height:1.15; margin:0 0 16px; letter-spacing:-.01em; 
 nav {{ position:sticky; top:0; z-index:5; background:var(--deep); padding:10px 24px; }} nav a {{ color:#cfe3f5; text-decoration:none; font-size:14px; margin-right:18px; white-space:nowrap; }} nav div {{ overflow:auto; white-space:nowrap; max-width:none; width:auto; text-align:center; }} nav a:last-child {{ margin-right:0; }}
 main {{ padding:8px 24px 80px; }} h2 {{ font-size:28px; margin:64px 0 12px; scroll-margin-top:56px; }} h3 {{ font-size:19px; margin:34px 0 10px; }} p {{ margin:0 0 14px; }} .soft {{ color:var(--soft); font-size:15px; }}
 .grid {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }} .card {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }}
-.card b {{ display:block; margin-bottom:4px; }} .n {{ display:inline-block; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; background:var(--sea); color:#fff; font-weight:700; font-size:14px; margin-bottom:8px; }}
+.card b {{ display:block; margin-bottom:4px; }} .big {{ display:block; font-size:30px; font-weight:800; color:var(--sea); line-height:1.2; }} .n {{ display:inline-block; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; background:var(--sea); color:#fff; font-weight:700; font-size:14px; margin-bottom:8px; }}
 .split {{ display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:24px; align-items:start; }} @media (max-width:760px) {{ .split {{ grid-template-columns:1fr; }} h1 {{ font-size:30px; }} }}
 figure {{ margin:0; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; }} figure svg {{ display:block; width:100%; height:auto; }} .shop {{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }} .shop .card {{ padding:10px 12px 12px; display:flex; flex-direction:column; gap:2px; }} .shop svg {{ width:100%; height:auto; background:#f4f6f8; border-radius:8px; margin-bottom:6px; }} .shop span {{ font-size:13px; color:var(--soft); }} .shop i {{ font-style:normal; font-size:13px; font-weight:600; color:var(--sea); margin-top:auto; padding-top:4px; }}
 figcaption {{ font-size:13px; color:#5d6b78; padding:4px 6px; }}
@@ -171,6 +171,13 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <h3>Ce qui s'échange à chaque remontée</h3>
 <p class="soft">Le réseau coûte de l'énergie et de l'abonnement : les messages sont minuscules, sauf le son brut, qu'on choisit.</p>
 <figure><img src="img/exchange.svg" alt="Ce qui s'échange à chaque remontée : état, détections et extraits sonores montent ; accusé de réception et prochaine mission descendent." style="display:block;width:100%;height:auto"></figure>
+<h3>Ce que dit la simulation de flotte</h3>
+<p class="soft">Mille flotteurs mis à l'eau depuis sept ports au fil de 2024, sur les courants réels du nord-ouest de la Méditerranée, pilotés par le serveur du projet. À mi-piles, il les ramène vers un port ; un bateau sort jusqu'à 30 km.</p>
+<div class="grid"><div class="card"><span class="big">50 %</span><b>Un flotteur sur deux revient</b>sans aucune carte des courants : sa propre dérive, mesurée à chaque remontée, suffit à le guider.</div>
+<div class="card"><span class="big">18 %</span><b>Près d'un sur cinq s'échoue</b>et 16 % sortent de la zone étudiée. Avec des courants parfaitement connus, les échouages tomberaient à 8 %.</div>
+<div class="card"><span class="big">3 sur 4</span><b>Le réseau répond</b>à trois remontées sur quatre, pour une centaine d'octets par jour et par flotteur, hors son.</div>
+<div class="card"><span class="big">non</span><b>Partager les dérives entre voisins n'aide pas</b>: près des côtes, le courant change trop vite d'un endroit à l'autre. Nous pensions le contraire.</div></div>
+<p class="soft">Une seule année, une seule zone, une maille de 4 km qui voit mal le rivage, et un bateau supposé sortir à chaque fois : ce sont des ordres de grandeur. Le détail est dans le dépôt.</p>
 <div class="grid" style="margin-top:14px">{cards(fleet)}</div>
 <h3>Qui fait quoi</h3>
 <div class="grid"><div class="card"><b>La machine</b><ul>{li(machine)}</ul></div><div class="card"><b>Le réseau</b><ul>{li(network)}</ul></div><div class="card"><b>Les contributeurs</b><ul>{li(humans)}</ul></div></div>
