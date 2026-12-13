@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>OpenSearen : à quoi il ressemble</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html, body { height:100%; margin:0; } body { background:linear-gradient(#f3f5f7, #dfe5ea); font:14px/1.4 -apple-system, system-ui, sans-serif; overflow:hidden; }
+canvas { width:100%; height:100%; display:block; cursor:grab; touch-action:pan-y; }
+</style></head><body><canvas id="view"></canvas>
+<script>
+"use strict";
+// Le flotteur vu de l'extérieur, tel qu'il sortirait de l'atelier : rien que des tubes et des raccords en PVC pression.
+// Mêmes cotes que la maquette (model.js), en millimètres, z depuis le bas du tube de coque. Rendu à la main : facettes éclairées, triées par profondeur.
+const TAU = 2 * Math.PI, T = 850, CX = 14, OUT = 60 / 0.804, PZ = -40 - OUT;
+const PVC = [64, 67, 72], NUT = [52, 55, 60], RUBBER = [24, 25, 28];
+// Chaque solide : axe x, rayon, bas, haut, couleur, nervures (pour l'écrou qu'on serre à la main)
+const solids = [
+  [0, 62, -14, 61, PVC], [0, 55, 61, T - 61, PVC], [0, 62, 179, 307, PVC], [0, 62, 361, 489, PVC], [0, 62, 543, 671, PVC],
+  [0, 65, T - 61, T - 26, PVC], [0, 78, T - 26, T + 40, NUT, 16], [0, 65, T + 40, T + 71, PVC], [0, 55, T + 71, T + 74, PVC], [0, 62, T + 74, T + 147, PVC],
+  [0, 25, T + 147, T + 178, PVC], [0, 12.5, T + 178, T + 406, PVC], [0, 15, T + 406, T + 424, PVC],
+  [CX, 31, -30, -16, NUT], [CX, 22, -34, -30, PVC], [CX, 16, PZ, -34, PVC], [CX, 5, PZ - 8, PZ, RUBBER], [CX, 12.5, PZ - 54, PZ - 8, RUBBER]];
+const labels = [
+  [T + 300, 12.5, "Tube de 25", "le mât : les antennes restent à l'air", 1], [T + 110, 62, "Réductions à coller", "de 110 vers 25", -1], [T + 7, 78, "Raccord union", "la seule ouverture, vissée à la main", 1],
+  [425, 62, "Manchons collés", "trois anneaux de renfort", -1], [520, 55, "Tube de 110", "PVC pression, celui des piscines", 1], [20, 62, "Bouchon à coller", "", -1],
+  [-70, 30, "Tube de 32", "il coulisse : c'est lui qui fait monter et descendre", 1], [PZ - 30, 26, "Hydrophone", "l'oreille", -1]];
+
+const canvas = document.getElementById("view"), view = { yaw: 0.6, pitch: 0.16 };
+let drag = null, auto = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const L = (() => { const v = [0.5, -0.62, 0.6], n = Math.hypot(...v); return v.map(x => x / n); })(), H = (() => { const v = [L[0], L[1] - 1, L[2]], n = Math.hypot(...v); return v.map(x => x / n); })();
+
+function draw() {
+  const k = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
+  const g = canvas.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch), scale = Math.min(h / 1640, w / 520), mid = 555;
+  const turn = (x, y, z) => { const a = x * cy - y * sy, b = x * sy + y * cy; return [a, b * cp - (z - mid) * sp, b * sp + (z - mid) * cp]; };
+  const dir = (x, y, z) => { const a = x * cy - y * sy, b = x * sy + y * cy; return [a, b * cp - z * sp, b * sp + z * cp]; };
+  const px = q => [w / 2 + q[0] * scale, h * 0.5 - q[2] * scale];
+  const tone = (c, n, gloss) => { const d = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]), s = Math.pow(Math.max(0, n[0] * H[0] + n[1] * H[1] + n[2] * H[2]), 26) * gloss, m = 0.42 + 0.78 * d; return `rgb(${c.map(v => Math.min(255, Math.round(v * m + 150 * s)))})`; };
+  // ombre au sol, sous le flotteur : il est présenté debout, comme posé dans l'atelier
+  const foot = px(turn(0, 0, PZ - 54)); g.fillStyle = "rgba(20,30,40,.13)"; g.beginPath(); g.ellipse(foot[0], foot[1] + 4, 120 * scale, 26 * scale, 0, 0, TAU); g.fill();
+  const faces = [];
+  for (const [cx, r, z0, z1, color, ribs] of solids) {
+    const n = 72, gloss = color === RUBBER ? 0.25 : 0.7, rad = i => ribs ? r - (Math.floor(i * ribs * 2 / n) % 2 ? 2.5 : 0) : r;
+    for (let i = 0; i < n; i++) {
+      const a0 = TAU * i / n, a1 = TAU * (i + 1) / n, am = (a0 + a1) / 2, nn = dir(Math.cos(am), Math.sin(am), 0); if (nn[1] >= 0) continue;
+      const rr = rad(i), p = [[cx + rr * Math.cos(a0), rr * Math.sin(a0)], [cx + rr * Math.cos(a1), rr * Math.sin(a1)]];
+      faces.push({ depth: (cx + rr * Math.cos(am)) * sy + rr * Math.sin(am) * cy, fill: tone(color, nn, gloss), poly: [turn(p[0][0], p[0][1], z0), turn(p[1][0], p[1][1], z0), turn(p[1][0], p[1][1], z1), turn(p[0][0], p[0][1], z1)].map(px) });
+    }
+    const z = sp > 0 ? z1 : z0, nz = dir(0, 0, sp > 0 ? 1 : -1), cap = []; for (let i = 0; i < n; i++) { const a = TAU * i / n; cap.push(px(turn(cx + rad(i) * Math.cos(a), rad(i) * Math.sin(a), z))); }
+    faces.push({ depth: cx * sy + 0.01 * (sp > 0 ? -z : z) / 1000, fill: tone(color, nz, 0.2), poly: cap });   // le dessus (ou le dessous) : celui du haut passe devant celui du bas
+  }
+  faces.sort((a, b) => b.depth - a.depth);
+  for (const f of faces) { g.fillStyle = g.strokeStyle = f.fill; g.lineWidth = 0.7; g.beginPath(); f.poly.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); }
+  // la petite diode du sommet
+  const top = px(turn(0, 0, T + 424)); g.fillStyle = "#f6c945"; g.beginPath(); g.ellipse(top[0], top[1], 5 * scale, 2.2 * scale + 1, 0, 0, TAU); g.fill();
+  // légendes
+  if (w >= 780) {
+    g.textBaseline = "middle";
+    for (const [z, r, name, note, side] of labels) {
+      const edge = px(turn(0, 0, z)), x0 = edge[0] + side * (r + 8) * scale, x1 = w / 2 + side * Math.min(w / 2 - 190, 170), y = edge[1];
+      g.strokeStyle = "#8a96a3"; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillStyle = "#8a96a3"; g.beginPath(); g.arc(x0, y, 2.2, 0, TAU); g.fill();
+      g.textAlign = side > 0 ? "left" : "right"; g.fillStyle = "#15202b"; g.font = "600 14px -apple-system, system-ui, sans-serif"; g.fillText(name, x1 + side * 7, note ? y - 8 : y);
+      if (note) { g.fillStyle = "#5b6876"; g.font = "13px -apple-system, system-ui, sans-serif"; g.fillText(note, x1 + side * 7, y + 9); }
+    }
+  }
+  // échelle : un mètre
+  const a = px(turn(0, 0, 0)), b = px(turn(0, 0, 1000)), x = Math.max(18, w / 2 - Math.min(w / 2 - 14, 380));
+  g.strokeStyle = "#5b6876"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, a[1]); g.lineTo(x, b[1]); g.moveTo(x - 5, a[1]); g.lineTo(x + 5, a[1]); g.moveTo(x - 5, b[1]); g.lineTo(x + 5, b[1]); g.stroke();
+  g.save(); g.translate(x - 9, (a[1] + b[1]) / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#5b6876"; g.font = "13px -apple-system, system-ui, sans-serif"; g.fillText("1 mètre", 0, 0); g.restore();
+}
+function tick() { if (auto && !drag) { view.yaw += 0.004; draw(); } requestAnimationFrame(tick); }
+canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch }; auto = false; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
+canvas.addEventListener("pointermove", e => { if (!drag) return; view.yaw = drag.yaw + (e.clientX - drag.x) * 0.01; view.pitch = Math.min(0.6, Math.max(-0.5, drag.pitch + (e.clientY - drag.y) * 0.005)); draw(); });
+canvas.addEventListener("pointerup", () => { drag = null; canvas.style.cursor = "grab"; });
+addEventListener("resize", draw); draw(); tick();
+</script></body></html>

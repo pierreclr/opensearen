@@ -88,7 +88,7 @@ html = f"""<!DOCTYPE html>
 header {{ background:linear-gradient(#1b7fc4, var(--deep)); color:#fff; padding:72px 24px 56px; }} header div, main, nav div {{ max-width:880px; margin:0 auto; }}
 h1 {{ font-size:40px; line-height:1.15; margin:0 0 16px; letter-spacing:-.01em; }} header p {{ font-size:20px; margin:0; max-width:700px; opacity:.92; }}
 .tag {{ display:inline-block; font-size:13px; letter-spacing:.08em; text-transform:uppercase; border:1px solid rgba(255,255,255,.5); border-radius:99px; padding:3px 12px; margin-bottom:22px; }}
-nav {{ position:sticky; top:0; z-index:5; background:var(--deep); padding:10px 24px; }} nav a {{ color:#cfe3f5; text-decoration:none; font-size:14px; margin-right:18px; white-space:nowrap; }} nav div {{ overflow:auto; white-space:nowrap; }}
+nav {{ position:sticky; top:0; z-index:5; background:var(--deep); padding:10px 24px; }} nav a {{ color:#cfe3f5; text-decoration:none; font-size:14px; margin-right:18px; white-space:nowrap; }} nav div {{ overflow:auto; white-space:nowrap; max-width:none; width:auto; text-align:center; }} nav a:last-child {{ margin-right:0; }}
 main {{ padding:8px 24px 80px; }} h2 {{ font-size:28px; margin:64px 0 12px; scroll-margin-top:56px; }} h3 {{ font-size:19px; margin:34px 0 10px; }} p {{ margin:0 0 14px; }} .soft {{ color:var(--soft); font-size:15px; }}
 .grid {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }} .card {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }}
 .card b {{ display:block; margin-bottom:4px; }} .n {{ display:inline-block; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; background:var(--sea); color:#fff; font-weight:700; font-size:14px; margin-bottom:8px; }}
@@ -114,6 +114,10 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <h2 id="flotteur">Le flotteur</h2>
 <div class="split"><div class="grid" style="grid-template-columns:1fr">{"".join(f'<div class="card"><span class="n">{i + 1}</span><b>{a}</b>{b}</div>' for i, (a, b) in enumerate(steps))}</div>
 <figure><svg viewBox="60 30 640 {plans.height + 20:.0f}">{"".join(plans.cut)}</svg><figcaption>Coupe à l'échelle de la version 4 : {fr((plans.T + 424) / 1000, 2)} m de haut, {fr(total)} kg, {budget.CELLS} piles D, coque de 110 mm.</figcaption></figure></div>
+<h3>À quoi il ressemble</h3>
+<p class="soft">Vu de l'extérieur, c'est de la plomberie : des tubes et des raccords en PVC pression gris foncé, presque noir, collés entre eux. Les mêmes pièces que pour une piscine ou un arrosage. Fais-le tourner.</p>
+<div class="wide"><iframe src="look.html" height="700" title="Le flotteur vu de l'extérieur" loading="lazy"></iframe></div>
+<p class="soft">Image de synthèse tirée des cotes des plans : rien n'a encore été construit.</p>
 <h3>Le principe, en mouvement</h3>
 <p class="soft">Le flotteur ne change jamais de poids : il change de volume. La démonstration tourne seule ; décoche-la pour piloter le tube à la main.</p>
 <div class="wide"><iframe src="principle.html" height="820" title="Animation du principe" loading="lazy"></iframe></div>
