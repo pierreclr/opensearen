@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>OpenSearen : le flotteur simulé</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#f4f6f8; --panel:#fff; --ink:#15202b; --soft:#5d6b78; --line:#dde3e9; --sea:#0f5e9c; --warm:#e8792a; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system, system-ui, sans-serif; }
+main { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:12px; padding:12px; max-width:1200px; margin:0 auto; } @media (max-width:860px) { main { grid-template-columns:1fr; } }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } .col { display:flex; flex-direction:column; gap:12px; min-width:0; }
+canvas { display:block; width:100%; border-radius:8px; } #sea { height:560px; cursor:grab; touch-action:pan-y; } #chart { height:130px; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); margin:0 0 8px; }
+.grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; } .grid div { background:var(--bg); border-radius:8px; padding:6px 8px; } .grid small { display:block; color:var(--soft); font-size:12px; } .grid b { font-size:16px; font-variant-numeric:tabular-nums; }
+#phase { font-size:17px; font-weight:700; margin:0 0 8px; } .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; } .row label { display:flex; gap:6px; align-items:center; }
+button { font:inherit; padding:4px 10px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } button.on { background:var(--sea); border-color:var(--sea); color:#fff; } button.bad.on { background:#c0392b; border-color:#c0392b; }
+input[type=range] { width:120px; } #log { font:12px/1.5 ui-monospace, Menlo, monospace; height:230px; overflow:auto; white-space:pre-wrap; word-break:break-word; margin:0; background:#0b1620; color:#cfe3f5; border-radius:8px; padding:8px 10px; }
+#log .up { color:#7fd6a0; } #log .down { color:#f6b26b; } #log .alert { color:#ff8a80; font-weight:700; } .soft { color:var(--soft); font-size:13px; margin:8px 0 0; }
+</style></head><body><main>
+<div class="col">
+  <div class="card"><canvas id="sea"></canvas>
+    <div class="row"><span>Vitesse du temps</span><span id="speeds"></span><button id="reset">Recommencer</button></div>
+    <p class="soft">À gauche, la colonne d'eau et la trace du flotteur, que les courants emportent différemment selon la profondeur. À droite, le flotteur de près. Glisser pour tourner.</p></div>
+  <div class="card"><h2>Profondeur au fil du temps</h2><canvas id="chart"></canvas></div>
+</div>
+<div class="col">
+  <div class="card"><p id="phase">Chargement…</p><div class="grid" id="dials"></div></div>
+  <div class="card"><h2>Ce que le serveur lui donnera à sa prochaine remontée</h2>
+    <div class="row"><label>Profondeur <input id="depth" type="range" min="3" max="40" value="20"> <b id="depthV"></b></label><label>Durée <input id="hold" type="range" min="5" max="180" value="20" step="5"> <b id="holdV"></b></label></div>
+    <div class="row"><label>Écoute <input id="listen" type="range" min="0" max="60" value="60" step="5"> <b id="listenV"></b></label><button id="recover">Rappeler le flotteur</button></div>
+    <h2 style="margin-top:14px">Ce qui peut mal tourner</h2>
+    <div class="row"><button id="network" class="bad">Couper le réseau</button><button id="leak" class="bad">Provoquer une fuite</button></div>
+    <p class="soft">Au-delà de 30 m, le flotteur refuse l'ordre : c'est sa limite, et c'est lui qui décide.</p></div>
+  <div class="card"><h2>Journal du flotteur et messages échangés</h2><pre id="log"></pre></div>
+</div></main>
+<script>
+"use strict";
+// Le flotteur simulé. Tout le comportement vient du module twin.wasm, compilé depuis rust/twin : le code embarqué (float-core) dans un monde simulé.
+// Cette page ne fait qu'afficher : elle avance le temps, lit les grandeurs, dessine.
+const $ = id => document.getElementById(id), TAU = 2 * Math.PI;
+const G = { time: 0, depth: 1, speed: 2, out: 3, battery: 4, phase: 5, motor: 6, x: 7, y: 8, amps: 9, listening: 10, estimate: 11, target: 12, stage: 13, dives: 14, sent: 15, alarm: 16, motorWh: 17 };
+const PHASES = ["En surface", "Il coule", "Il tient sa profondeur", "Il remonte", "Remonté pour de bon : il attend d'être repêché"], STAGES = ["", "il dégage son mât", "point GPS en cours", "le modem cherche le réseau", "envoi des données"];
+let sim = null, speed = 10, last = 0, trail = [], history = [], view = { yaw: 0.7, pitch: 0.28 }, drag = null, order = { recover: 0 }, flags = { network: 1, leak: 0 };
+const get = k => sim.twin_get(G[k]);
+
+// ---------------------------------------------------------------- dessin
+const solids = out => { const T = 850, CX = 14, pz = -40 - out; return [
+  [0, 62, -14, 61, 0], [0, 55, 61, T - 61, 0], [0, 62, 179, 307, 0], [0, 62, 361, 489, 0], [0, 62, 543, 671, 0], [0, 65, T - 61, T - 26, 0], [0, 78, T - 26, T + 40, 1], [0, 65, T + 40, T + 71, 0], [0, 62, T + 74, T + 147, 0],
+  [0, 25, T + 147, T + 178, 0], [0, 12.5, T + 178, T + 406, 0], [0, 15, T + 406, T + 424, 3], [CX, 31, -30, -16, 1], [CX, 16, pz, -30, 2], [CX, 12.5, pz - 54, pz - 8, 1]]; };
+const COLORS = [[86, 90, 98], [58, 61, 67], [232, 121, 42], [246, 201, 69]];
+function drawSea() {
+  const c = $("sea"), k = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#dfeaf3"); sky.addColorStop(1, "#c9dcea"); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const depth = get("depth"), out = get("out"), x0 = get("x"), y0 = get("y"), target = get("target"), phase = get("phase"), stage = get("stage");
+  // --- la colonne d'eau, à gauche : 40 m de fond, un carré de 16 m de côté centré sur le flotteur
+  const S = (h - 70) / 46, ox = w * 0.3, oy = 46, HALF = 8, FLOOR = 42;
+  const P = (x, y, z) => { const a = x * cy - y * sy, b = x * sy + y * cy; return [ox + a * S, oy + (z * cp + b * sp) * S]; };   // z : profondeur, vers le bas
+  const quad = (z, fill, stroke) => { g.beginPath(); [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]].forEach(([x, y], i) => { const q = P(x, y, z); i ? g.lineTo(...q) : g.moveTo(...q); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } };
+  g.lineWidth = 1; g.setLineDash([]);
+  const water = g.createLinearGradient(0, oy, 0, oy + FLOOR * S * cp); water.addColorStop(0, "rgba(27,127,196,.38)"); water.addColorStop(1, "rgba(8,32,56,.72)");
+  const ring = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]], top = ring.map(([x, y]) => P(x, y, 0)), bot = ring.map(([x, y]) => P(x, y, FLOOR));
+  const left = Math.min(...top.map(q => q[0])), bmax = bot.reduce((a, q) => q[1] > a[1] ? q : a);
+  g.fillStyle = water; for (let i = 0; i < 4; i++) { const n = (i + 1) % 4; g.beginPath(); g.moveTo(...top[i]); g.lineTo(...top[n]); g.lineTo(...bot[n]); g.lineTo(...bot[i]); g.closePath(); g.fill(); }
+  quad(FLOOR, "rgba(216,199,158,.55)", "rgba(216,199,158,.9)");
+  g.font = "12px -apple-system, system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  for (const z of [10, 20, 30, 40]) { quad(z, null, "rgba(255,255,255,.22)"); g.fillStyle = "#15202b"; g.fillText(z + " m", left - 6, P(0, 0, z)[1]); }
+  g.setLineDash([6, 5]); g.lineWidth = 1.5; if (phase === 1 || phase === 2) quad(target, "rgba(232,121,42,.12)", "#e8792a"); g.setLineDash([]);
+  // la trace : où l'eau l'a emmené, vue depuis sa position actuelle
+  g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.75)"; g.beginPath(); let pen = false;
+  for (const t of trail) { const dx = t[0] - x0, dy = t[1] - y0; if (Math.abs(dx) > HALF || Math.abs(dy) > HALF) { pen = false; continue; } const q = P(dx, dy, Math.max(0, t[2])); pen ? g.lineTo(...q) : g.moveTo(...q); pen = true; } g.stroke();
+  const a = P(0, 0, Math.max(depth, -0.3)), b = P(0, 0, Math.max(depth, -0.3) + 1.3 + out / 1000);
+  g.lineCap = "round"; g.strokeStyle = "#e8792a"; g.lineWidth = 4; g.beginPath(); g.moveTo(...b); g.lineTo(...P(0, 0, Math.max(depth, -0.3) + 1.25)); g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = 6; g.beginPath(); g.moveTo(...a); g.lineTo(...P(0, 0, Math.max(depth, -0.3) + 1.25)); g.stroke(); g.lineCap = "butt";
+  quad(0, "rgba(160,210,240,.28)", "rgba(255,255,255,.7)");
+  g.fillStyle = "#15202b"; g.textAlign = "right"; g.fillText("surface", left - 6, P(0, 0, 0)[1]); g.textAlign = "center"; g.fillText("fond", ox, bmax[1] + 12);
+  // --- le flotteur de près, à droite
+  const fx = w * 0.78, fs = (h - 120) / 1560, mid = 560, waterline = 850 + 424 + depth * 1000;   // hauteur de l'eau dans le repère du flotteur, en mm
+  const F = (x, y, z) => { const a2 = x * cy - y * sy, b2 = x * sy + y * cy; return [fx + a2 * fs, h / 2 - ((z - mid) * cp - b2 * sp * 0.6) * fs]; };
+  g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.roundRect(fx - 130, 14, 260, h - 28, 12); g.fill();
+  const wy = Math.max(14, Math.min(h - 14, F(0, 0, waterline)[1])); g.save(); g.beginPath(); g.roundRect(fx - 130, 14, 260, h - 28, 12); g.clip(); g.fillStyle = "rgba(27,127,196,.42)"; g.fillRect(fx - 130, wy, 260, h); g.restore();
+  const faces = [], L = [0.52, -0.62, 0.58];
+  for (const [cx, r, z0, z1, ci] of solids(out)) { const n = 40;
+    for (let i = 0; i < n; i++) { const a0 = TAU * i / n, a1 = TAU * (i + 1) / n, am = (a0 + a1) / 2, nx = Math.cos(am) * cy - Math.sin(am) * sy, ny = Math.cos(am) * sy + Math.sin(am) * cy; if (ny >= 0) continue;
+      const m = 0.5 + 0.75 * Math.max(0, nx * L[0] + ny * L[1]), p = [[cx + r * Math.cos(a0), r * Math.sin(a0)], [cx + r * Math.cos(a1), r * Math.sin(a1)]];
+      faces.push({ d: (cx + r * Math.cos(am)) * sy + r * Math.sin(am) * cy, c: COLORS[ci].map(v => Math.min(255, Math.round(v * m))), p: [F(p[0][0], p[0][1], z0), F(p[1][0], p[1][1], z0), F(p[1][0], p[1][1], z1), F(p[0][0], p[0][1], z1)] }); }
+    const cap = []; for (let i = 0; i < n; i++) cap.push(F(cx + r * Math.cos(TAU * i / n), r * Math.sin(TAU * i / n), z1)); faces.push({ d: cx * sy - z1 / 1e5, c: COLORS[ci].map(v => Math.round(v * 1.15)), p: cap }); }
+  faces.sort((p, q) => q.d - p.d); for (const f of faces) { g.fillStyle = g.strokeStyle = `rgb(${f.c})`; g.lineWidth = 0.6; g.beginPath(); f.p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); g.stroke(); }
+  const tip = F(14, 0, -40 - out - 30), motor = get("motor"), now = performance.now() / 1000;
+  if (motor) { g.fillStyle = "#e8792a"; g.font = "600 13px -apple-system, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(motor > 0 ? "▼ le vérin sort le tube" : "▲ le vérin rentre le tube", fx, h - 46); }
+  if (get("listening")) { g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const r = ((now * 0.6 + i / 3) % 1) * 46; g.globalAlpha = 1 - r / 46; g.beginPath(); g.arc(tip[0], tip[1], 8 + r, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+  if (stage >= 2) { const m = F(0, 0, 850 + 424); g.strokeStyle = stage === 2 ? "#5d6b78" : "#2a9d5c"; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = 8 + ((now * 0.9 + i / 3) % 1) * 30; g.globalAlpha = 1 - (r - 8) / 30; g.beginPath(); g.arc(m[0], m[1], r, -Math.PI * 0.85, -Math.PI * 0.15); g.stroke(); } g.globalAlpha = 1; }
+  g.fillStyle = "#15202b"; g.font = "600 13px -apple-system, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(`tube sorti de ${out.toFixed(0)} mm`, fx, h - 26);
+}
+function drawChart() {
+  const c = $("chart"), k = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); if (history.length < 2) return;
+  const t0 = history[0][0], t1 = Math.max(history[history.length - 1][0], t0 + 600), X = t => 34 + (t - t0) / (t1 - t0) * (w - 40), Y = d => 6 + Math.max(0, d) / 42 * (h - 22);
+  g.font = "11px -apple-system, system-ui, sans-serif"; g.fillStyle = "#5d6b78"; g.strokeStyle = "#dde3e9"; g.lineWidth = 1; g.textAlign = "right"; g.textBaseline = "middle";
+  for (const d of [0, 10, 20, 30, 40]) { g.beginPath(); g.moveTo(34, Y(d)); g.lineTo(w - 6, Y(d)); g.stroke(); g.fillText(d + " m", 30, Y(d)); }
+  g.strokeStyle = "#e8792a"; g.setLineDash([5, 4]); g.beginPath(); history.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[2])) : g.moveTo(X(p[0]), Y(p[2]))); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#0f5e9c"; g.lineWidth = 2; g.beginPath(); history.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(`${((t1 - t0) / 60).toFixed(0)} dernières minutes · en orange, la consigne`, 36, h - 3);
+}
+function dials() {
+  const t = get("time"), clock = `${String(Math.floor(t / 3600)).padStart(2, "0")}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}:${String(Math.floor(t) % 60).padStart(2, "0")}`, phase = get("phase"), stage = get("stage"), motor = get("motor");
+  $("phase").textContent = PHASES[phase] + (stage ? " · " + STAGES[stage] : get("listening") ? " · il écoute" : ""); $("phase").style.color = get("alarm") ? "#c0392b" : "";
+  const cells = [["Temps écoulé", clock], ["Profondeur", Math.max(0, get("depth")).toFixed(2) + " m"], ["Vitesse verticale", (get("speed") * 100).toFixed(1) + " cm/s"],
+    ["Tube : position réelle", get("out").toFixed(0) + " mm"], ["Tube : ce que croit le flotteur", get("estimate").toFixed(0) + " mm"], ["Vérin", motor ? (motor > 0 ? "sort" : "rentre") + " · " + get("amps").toFixed(1) + " A" : "à l'arrêt"],
+    ["Piles", get("battery").toFixed(2) + " Wh"], ["Dont vérin", get("motorWh").toFixed(2) + " Wh"], ["Envoyé", get("sent") > 1e6 ? (get("sent") / 1e6).toFixed(1) + " Mo" : get("sent") > 1e3 ? (get("sent") / 1e3).toFixed(0) + " ko" : get("sent") + " octets"]];
+  $("dials").innerHTML = cells.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("");
+}
+function readLog() {
+  const n = sim.twin_log_len(); if (!n) return; const text = new TextDecoder().decode(new Uint8Array(sim.memory.buffer, sim.twin_log_ptr(), n)); sim.twin_log_clear();
+  const box = $("log"); for (const line of text.trimEnd().split("\n")) { const s = document.createElement("span"); s.textContent = line + "\n"; s.className = line.includes("→") ? "up" : line.includes("←") ? "down" : line.includes("ALERTE") ? "alert" : ""; box.append(s); }
+  while (box.childNodes.length > 400) box.firstChild.remove(); box.scrollTop = box.scrollHeight;
+}
+// ---------------------------------------------------------------- commandes
+function sendOrder() { $("depthV").textContent = $("depth").value + " m"; $("holdV").textContent = $("hold").value + " min"; $("listenV").textContent = $("listen").value + " min/h"; if (sim) sim.twin_order(Number($("depth").value), $("hold").value * 60, $("listen").value * 60, order.recover); }
+for (const id of ["depth", "hold", "listen"]) $(id).addEventListener("input", sendOrder);
+$("recover").addEventListener("click", () => { order.recover ^= 1; $("recover").classList.toggle("on", !!order.recover); sendOrder(); });
+$("network").addEventListener("click", () => { flags.network ^= 1; $("network").classList.toggle("on", !flags.network); sim.twin_set(0, flags.network); });
+$("leak").addEventListener("click", () => { flags.leak ^= 1; $("leak").classList.toggle("on", !!flags.leak); sim.twin_set(1, flags.leak); });
+function start() { sim.twin_reset(1 + Math.floor(Math.random() * 1e6)); trail = []; history = []; $("log").textContent = ""; flags = { network: 1, leak: 0 }; order.recover = 0; for (const id of ["network", "leak", "recover"]) $(id).classList.remove("on"); sendOrder(); }
+$("reset").addEventListener("click", start);
+$("speeds").innerHTML = [[0, "pause"], [1, "×1"], [10, "×10"], [60, "×60"], [600, "×600"]].map(([v, t]) => `<button data-v="${v}" class="${v === speed ? "on" : ""}">${t}</button>`).join(" ");
+for (const b of $("speeds").children) b.addEventListener("click", () => { speed = Number(b.dataset.v); for (const o of $("speeds").children) o.classList.toggle("on", o === b); });
+const sea = $("sea"); sea.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch }; sea.setPointerCapture(e.pointerId); });
+sea.addEventListener("pointermove", e => { if (drag) { view.yaw = drag.yaw + (e.clientX - drag.x) * 0.01; view.pitch = Math.min(0.9, Math.max(0.05, drag.pitch + (e.clientY - drag.y) * 0.005)); } }); sea.addEventListener("pointerup", () => drag = null);
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  if (speed) { sim.twin_step(speed * dt); const t = get("time"); if (!history.length || t - history[history.length - 1][0] >= 5) { history.push([t, get("depth"), get("phase") === 1 || get("phase") === 2 ? get("target") : 0]); trail.push([get("x"), get("y"), get("depth")]); if (history.length > 1440) history.shift(); if (trail.length > 2000) trail.shift(); } }
+  readLog(); dials(); drawSea(); drawChart(); requestAnimationFrame(frame);
+}
+WebAssembly.instantiateStreaming(fetch("twin.wasm"), {}).then(r => { sim = r.instance.exports; start(); requestAnimationFrame(frame); })
+  .catch(e => { $("phase").textContent = "La simulation n'a pas pu se charger. Elle a besoin d'être servie par un serveur web (par exemple : python3 -m http.server, dans le dossier docs)."; console.error(e); });
+</script></body></html>

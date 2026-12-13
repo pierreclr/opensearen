@@ -63,6 +63,8 @@ pub struct Twin {
     pub ctl: Controller,
     pub pilot: Pilot,
     pub stage: Stage,
+    /// Remonté pour de bon, il dort entre deux envois de position.
+    quiet_until: f64,
     counter: u32,
     heard: Vec<Heard>,
     clips: u32,
@@ -83,7 +85,7 @@ impl Twin {
         let limits = Limits { max_depth_m: 30.0, max_hold_s: 24 * 3600, reserve_wh: 10.0 };
         let mut t = Twin {
             time_s: 0.0, depth_m: -0.2, speed_m_s: 0.0, x_m: 0.0, y_m: 0.0, out_mm: STROKE_MM, motor: Motor::Stop, motor_a: 0.0, battery_wh: BATTERY_WH, leak: false,
-            ctl: Controller::new(fallback, limits, Energy::ESTIMATE), pilot: Pilot::new(), stage: Stage::RaisingMast, counter: 0, heard: Vec::new(), clips: 0,
+            ctl: Controller::new(fallback, limits, Energy::ESTIMATE), pilot: Pilot::new(), stage: Stage::RaisingMast, quiet_until: 0.0, counter: 0, heard: Vec::new(), clips: 0,
             network: true, order: Mission { depth_m: 20.0, hold_s: 1200, listen_s_per_hour: 3600, recover: false }, dives: 0, sent_bytes: 0, motor_wh: 0.0, log: String::new(), seed: seed | 1, tick: 0.0,
         };
         t.say("mise à l'eau : le flotteur est en surface, tube sorti");
@@ -181,7 +183,7 @@ impl Twin {
         // la remontée : mât dégagé, point GPS, modem, envoi, mission suivante
         let up = matches!(self.ctl.phase, Phase::Surface | Phase::Recovery) && depth < 0.3;
         self.stage = match self.stage {
-            Stage::Diving if up => Stage::RaisingMast,
+            Stage::Diving if up && self.time_s >= self.quiet_until => Stage::RaisingMast,
             Stage::RaisingMast if up && self.out_mm >= STROKE_MM => { self.say("mât hors de l'eau : recherche des satellites GPS"); Stage::Gps { until: self.time_s + 30.0 } }
             Stage::Gps { until } if self.time_s >= until => {
                 let (lat, lon) = self.lat_lon();
@@ -231,7 +233,7 @@ impl Twin {
 
     /// Reçoit (ou non) une mission, la contrôle et repart.
     fn leave(&mut self, order: Option<Mission>, sensors: &Sensors) {
-        if self.ctl.phase == Phase::Recovery { self.say("il ne replonge pas : il attend, et redonnera sa position"); self.stage = Stage::Diving; return; }
+        if self.ctl.phase == Phase::Recovery { self.say("il ne replonge pas : il dort, et redonnera sa position dans une demi-heure"); self.quiet_until = self.time_s + 1800.0; return; }
         match self.ctl.exchange(order, self.battery_wh) {
             Err(why) => self.say(&format!("mission refusée par le flotteur ({why:?}) : il garde son programme par défaut")),
             Ok(()) if order.is_some() => { let m = self.ctl.mission; self.say(&format!("mission acceptée : {:.0} m, {} min, écoute {} s par heure", m.depth_m, m.hold_s / 60, m.listen_s_per_hour)); }

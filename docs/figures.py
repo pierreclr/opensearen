@@ -44,6 +44,20 @@ def frame(w, h, body):
     marks = "".join(f'<marker id="a{c[1:]}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="{c}"/></marker>' for c in (SEA, WARM, GREEN, SOFT))
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" {FONT}><defs>{marks}</defs><rect width="{w}" height="{h}" fill="#fff"/>{body}</svg>'
 
+def power():
+    """Qui alimente quoi. Tensions tirées des fiches techniques de mémoire : à vérifier pièce en main."""
+    b = box(20, 150, 190, 120, "18 piles D", ["3 groupes de 6 en série", "9 V neuves, 5,4 V vides"], "#fdf6e3", "#d6a03a")
+    b += box(250, 150, 170, 120, "Commutation", ["un groupe à la fois,", "puis le suivant"])
+    b += box(470, 40, 200, 100, "Commande du vérin", ["pont en H, 6,5 V au moins", "mesure le courant"]) + box(730, 40, 240, 100, "Vérin 12 V", ["2 A en pointe (estimé)", "quelques secondes par plongée"], "#fdf3ea", WARM)
+    b += box(470, 280, 200, 100, "Régulateur 5 V", ["abaisseur à découpage"]) + box(730, 200, 240, 120, "Carte principale", ["ESP32-S3, modem, GPS,", "carte mémoire", "fabrique son propre 3,3 V"], "#0b2f4f", "#0b2f4f", "#fff")
+    b += box(730, 350, 240, 100, "Carte audio", ["5 V et 3,3 V", "préamplificateur + hydrophone"]) + box(730, 480, 240, 80, "Capteurs", ["3,3 V : pression, température,", "lumière, baromètre, fuite"])
+    b += arrow(215, 210, 245, 210, WARM, "") + f'<path d="M420 190 Q445 190 445 90 L462 90" stroke="{WARM}" stroke-width="3" fill="none" marker-end="url(#a{WARM[1:]})"/><path d="M420 230 Q445 230 445 330 L462 330" stroke="{WARM}" stroke-width="3" fill="none" marker-end="url(#a{WARM[1:]})"/>'
+    b += arrow(675, 90, 722, 90, WARM, "") + f'<path d="M670 320 Q700 320 700 260 L722 260" stroke="{SEA}" stroke-width="3" fill="none" marker-end="url(#a{SEA[1:]})"/><path d="M670 340 Q700 340 700 400 L722 400" stroke="{SEA}" stroke-width="3" fill="none" marker-end="url(#a{SEA[1:]})"/>'
+    b += f'<path d="M850 320 L850 342" stroke="{GREEN}" stroke-width="3" fill="none" marker-end="url(#a{GREEN[1:]})"/><path d="M985 260 Q1000 260 1000 520 L978 520" stroke="{GREEN}" stroke-width="3" fill="none" marker-end="url(#a{GREEN[1:]})"/>'
+    b += f'<text x="20" y="330" font-size="13" fill="{WARM}" font-weight="600">tension des piles (5,4 à 9 V)</text><text x="20" y="350" font-size="13" fill="{SEA}" font-weight="600">5 V</text><text x="60" y="350" font-size="13" fill="{GREEN}" font-weight="600">3,3 V</text>'
+    b += f'<text x="20" y="400" font-size="13" fill="#c0392b" font-weight="600">Point dur : en fin de vie, un groupe de piles</text><text x="20" y="418" font-size="13" fill="#c0392b" font-weight="600">tombe à 5,4 V, sous le minimum de la commande</text><text x="20" y="436" font-size="13" fill="#c0392b" font-weight="600">du vérin et trop juste pour le régulateur 5 V.</text><text x="20" y="460" font-size="13" fill="{SOFT}">Pistes : élever la tension, ou sept piles par groupe.</text>'
+    return frame(1010, 580, b)
+
 def exchange():
     """Ce qui s'échange pendant une remontée : quelques minutes de réseau."""
     b = box(30, 60, 230, 330, "Le flotteur", ["en surface,", "quelques minutes"], "#0b2f4f", "#0b2f4f", "#fff") + box(740, 60, 230, 330, "Le serveur", ["reçoit, range,", "décide de la suite"])

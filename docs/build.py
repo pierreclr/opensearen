@@ -67,7 +67,7 @@ actors = [
     ("Écoles de voile, plaisanciers, pêcheurs", "Ils mettent à l'eau, et ils repêchent quand un flotteur demande à rentrer près de chez eux.", "Un rôle dans une campagne de mesure, et les données de leur coin de mer."),
     ("Laboratoires et navires de recherche", "Ils disent ce qui vaut la peine d'être mesuré, critiquent la méthode, et ramassent un flotteur quand leur route passe à côté.", "Des oreilles bon marché dans les zones qu'ils ne couvrent pas, et une archive ouverte de sons bruts."),
     ("Associations qui suivent les cétacés", "Leur connaissance des espèces, leurs catalogues de sons, leurs sorties en mer.", "Une écoute de jour comme de nuit, là où l'observation aux jumelles s'arrête."),
-    ("Navires de commerce et ferries", "Ils passent chaque jour sur les mêmes routes. Certains partagent déjà leurs observations de cétacés pour éviter les collisions.", "Des alertes de présence venues de l'écoute, en plus de la veille visuelle."),
+    ("Bateaux bénévoles, d'exploration et d'expédition", "Voiliers d'association, bateaux d'expédition, équipages qui partent loin : ils emportent des flotteurs, les mettent à l'eau sur leur route et en repêchent au passage.", "Une mission scientifique à bord, et la trace de leur route dans les données."),
     ("Fournisseurs de pièces", "Tubes, raccords, vérins, hydrophones : des lots pour les essais, dont une partie sera détruite.", "Leurs pièces citées dans les plans que tout le monde suivra."),
     ("Opérateurs de réseau mobile ou satellite", "Quelques liaisons de données ouvertes aux flotteurs.", "Une part visible dans un projet scientifique et éducatif ouvert."),
     ("Développeurs et bricoleurs", "Le logiciel embarqué, le serveur, la simulation, les pièces à imprimer.", "Un projet libre de bout en bout, où chaque contribution finit en mer.")]
@@ -83,14 +83,16 @@ people = [("Un ou une prof de sciences de l'ingénieur", "pour en faire un proje
 shopping = [("tube", "Tube PVC de 110", "la coque", [0]), ("cap", "Bouchon à coller", "ferme le bas", [1]), ("union", "Raccord union", "la seule ouverture, vissée à la main", [2]), ("sleeve", "3 manchons", "anneaux de renfort", [3]),
     ("reducer", "Réductions", "ferment le haut", [4]), ("tube", "Tubes de 25 et de 32", "le mât et le plongeur", [5, 9]), ("glue", "Colle PVC", "soude les pièces", [6]), ("tank", "Traversée de réservoir", "passe le fond", [7]),
     ("compression", "Raccord à compression", "le joint qui glisse", [8, 10]), ("resin", "Résine", "remplit le plongeur", [11]), ("actuator", "Vérin électrique", "pousse et tire le tube", [12]), ("cell", "20 piles D", "l'énergie, et du lest", [13]),
-    ("lead", "Lest", "environ 1,5 kg", [14, 15]), ("board", "Cartes électroniques", "cerveau, modem, GPS, audio", [16, 17, 18, 19, 20, 21]), ("hydrophone", "Hydrophone", "l'oreille, faite main en France", [23, 24]), ("sensor", "Petits capteurs", "pression, température, lumière, fuite", [22, 25]),
+    ("lead", "Lest", "environ 1,5 kg", [14, 15]), ("board", "Carte principale", "ESP32-S3, modem mobile et GPS sur une seule carte ; alimentée en 5 V", [16]), ("board", "Régulateur 5 V", "abaisse la tension des piles pour la carte", [17]), ("board", "Commande du vérin", "pont en H : branchée directement sur les piles", [18]),
+    ("board", "Carte audio", "numérise le son, 24 bits ; 5 V et 3,3 V", [19]), ("sensor", "Antennes", "réseau mobile et GPS, dans le mât", [20]), ("board", "Mémoire, commutation, fils", "carte mémoire, choix du groupe de piles", [21]),
+    ("hydrophone", "Hydrophone", "l'oreille, faite main en France ; avec son préamplificateur", [23, 24]), ("sensor", "Capteur de pression", "donne la profondeur ; 3,3 V", [22]), ("sensor", "Autres capteurs", "température, lumière, baromètre, fuite ; 3,3 V", [25]),
     ("print", "Pièces imprimées", "cales et supports", [26])]
 assert sorted(i for s in shopping for i in s[3]) == list(range(len(cost.items))), "chaque ligne de coût doit apparaître une fois dans la liste de courses"
 def price(ids):
     rows = [cost.items[i] for i in ids]; low, high = sum(r[2] for r in rows), sum(r[3] for r in rows)
     return ("" if all(r[4] == "relevé" for r in rows) else "environ ") + cost.euros(low, high)
 
-for name, svg in [("loop", figures.loop()), ("exchange", figures.exchange())]:
+for name, svg in [("loop", figures.loop()), ("exchange", figures.exchange()), ("power", figures.power())]:
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img", name + ".svg"), "w", encoding="utf-8").write(svg)
 
 html = f"""<!DOCTYPE html>
@@ -133,9 +135,15 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <p class="soft">Rien d'exotique : de la plomberie de piscine, des piles de supermarché, des cartes électroniques de loisir. On coupe, on colle, on visse, on branche. C'est ce qui en fait un projet de lycée ou de club.</p>
 <div class="shop">{"".join(f'<div class="card">{figures.picto(k)}<b>{a}</b><span>{b}</span><i>{price(ids)}</i></div>' for k, a, b, ids in shopping)}</div>
 <p class="soft">Dessins, pas photos : les pièces n'ont pas encore été achetées. Les prix « environ » sont des estimations.</p>
+<h3>Qui alimente quoi</h3>
+<p class="soft">Trois tensions à bord : celle des piles pour le vérin, du 5 V pour les cartes, du 3,3 V pour les capteurs. Tensions tirées des fiches techniques, à vérifier pièce en main.</p>
+<figure><img src="img/power.svg" alt="Schéma d'alimentation : les piles alimentent la commande du vérin directement, et un régulateur 5 V pour la carte principale et la carte audio ; la carte principale fournit le 3,3 V des capteurs." style="display:block;width:100%;height:auto"></figure>
 <h3>Le principe, en mouvement</h3>
 <p class="soft">Le flotteur ne change jamais de poids : il change de volume. La démonstration tourne seule ; décoche-la pour piloter le tube à la main.</p>
 <div class="wide"><iframe src="principle.html" height="820" title="Animation du principe" loading="lazy"></iframe></div>
+<h3>Le flotteur simulé</h3>
+<p class="soft">Le programme destiné à la carte tourne ici pour de bon, dans un monde simulé : la poussée de l'eau, le vérin, le capteur de pression, les piles, le GPS, le modem, le serveur. Change sa mission, coupe le réseau, provoque une fuite. Les constantes physiques sont des estimations : rien n'a encore été mesuré. <a href="twin.html">L'ouvrir en grand.</a></p>
+<div class="wide"><iframe src="twin.html" height="960" title="Le flotteur simulé" loading="lazy" data-fixed></iframe></div>
 <h3>La maquette, pièce par pièce</h3>
 <p class="soft">Fais tourner le flotteur, coupe la coque, sors le bloc intérieur. Chaque pièce dit ce qu'elle fait, de quoi elle est faite, où elle s'achète et ce qui reste à vérifier.</p>
 <div class="wide"><iframe src="model.html" height="760" data-fixed title="Maquette 3D" loading="lazy"></iframe></div>
