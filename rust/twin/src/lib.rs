@@ -25,6 +25,7 @@ const BATTERY_WH: f32 = 190.0;
 const UPLINK_BPS: f32 = 100e3;
 const CLIP_BYTES: u32 = 528_000;
 const PHYSICS_DT: f32 = 0.1;
+const PILOT_DT: f32 = 0.2; // le pilotage du tube tourne cinq fois par seconde
 const FLOAT_ID: u32 = 1;
 
 /// Où en est la remontée : chaque étape prend du temps et de l'énergie.
@@ -74,9 +75,12 @@ pub struct Twin {
     pub dives: u32,
     pub sent_bytes: u64,
     pub motor_wh: f32,
+    /// Énergie dépensée par poste, en Wh : veille, écoute, GPS, modem.
+    pub used_wh: [f32; 4],
     pub log: String,
     seed: u32,
     tick: f32,
+    pilot_tick: f32,
 }
 
 impl Twin {
@@ -86,7 +90,7 @@ impl Twin {
         let mut t = Twin {
             time_s: 0.0, depth_m: -0.2, speed_m_s: 0.0, x_m: 0.0, y_m: 0.0, out_mm: STROKE_MM, motor: Motor::Stop, motor_a: 0.0, battery_wh: BATTERY_WH, leak: false,
             ctl: Controller::new(fallback, limits, Energy::ESTIMATE), pilot: Pilot::new(), stage: Stage::RaisingMast, quiet_until: 0.0, counter: 0, heard: Vec::new(), clips: 0,
-            network: true, order: Mission { depth_m: 20.0, hold_s: 1200, listen_s_per_hour: 3600, recover: false }, dives: 0, sent_bytes: 0, motor_wh: 0.0, log: String::new(), seed: seed | 1, tick: 0.0,
+            network: true, order: Mission { depth_m: 20.0, hold_s: 1200, listen_s_per_hour: 3600, recover: false }, dives: 0, sent_bytes: 0, motor_wh: 0.0, used_wh: [0.0; 4], log: String::new(), seed: seed | 1, tick: 0.0, pilot_tick: 0.0,
         };
         t.say("mise à l'eau : le flotteur est en surface, tube sorti");
         t
@@ -104,9 +108,15 @@ impl Twin {
         bytes.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ")
     }
 
-    /// Ce que lit le capteur de pression : la profondeur, avec un centimètre de bruit.
+    /// Ce que lit le capteur de pression : la profondeur, avec quelques millimètres de bruit (fiche du MS5837 : 2 mm).
+    fn steer(&mut self, dt: f32) {
+        let depth = self.sensed_depth();
+        let target = matches!(self.ctl.phase, Phase::Descending | Phase::Holding { .. }).then_some(self.ctl.mission.depth_m);
+        self.motor = self.pilot.step(target, depth, dt, self.out_mm >= STROKE_MM, self.out_mm <= 0.0);
+    }
+
     fn sensed_depth(&mut self) -> f32 {
-        self.depth_m.max(0.0) + (self.random() - 0.5) * 0.02
+        self.depth_m.max(0.0) + (self.random() - 0.5) * 0.006
     }
     pub fn tube_ml(&self) -> f32 {
         self.out_mm * ML_PER_MM
@@ -121,6 +131,8 @@ impl Twin {
         while left > 0.0 {
             self.physics(PHYSICS_DT);
             self.tick += PHYSICS_DT;
+            self.pilot_tick += PHYSICS_DT;
+            if self.pilot_tick >= PILOT_DT - 1e-4 { self.pilot_tick = 0.0; self.steer(PILOT_DT); }
             if self.tick >= 1.0 { self.tick -= 1.0; self.firmware(1.0); }
             left -= PHYSICS_DT;
         }
@@ -156,9 +168,8 @@ impl Twin {
         let sensors = Sensors { time_s: now, depth_m: depth, battery_wh: self.battery_wh, leak: self.leak, actuator_stalled: false };
         let before = (self.ctl.phase, self.ctl.alarm);
         self.ctl.step(&sensors);
-        let target = matches!(self.ctl.phase, Phase::Descending | Phase::Holding { .. }).then_some(self.ctl.mission.depth_m);
-        self.motor = self.pilot.step(target, depth, dt, self.out_mm >= STROKE_MM, self.out_mm <= 0.0);
         let mut watts = e.sleep_w;
+        self.used_wh[0] += e.sleep_w * dt / 3600.0;
         if self.ctl.alarm != before.1 {
             let text = match self.ctl.alarm { Some(Alarm::Leak) => "ALERTE : fuite détectée, remontée immédiate", Some(Alarm::LowBattery) => "ALERTE : piles basses, le flotteur reste en surface", Some(Alarm::ActuatorStalled) => "ALERTE : vérin bloqué", None => "" };
             self.say(text);
@@ -170,6 +181,7 @@ impl Twin {
         // l'écoute : de temps en temps, un son passe
         if self.ctl.listening(now) {
             watts += e.listen_w;
+            self.used_wh[1] += e.listen_w * dt / 3600.0;
             if self.random() < 1.0 / 90.0 && self.heard.len() < 64 {
                 let mut h = Heard { time_s: now, duration_ms: 300 + (self.random() * 1500.0) as u32, depth_dm: (depth * 10.0) as u16, levels: [0; 8], contour: [0; 16] };
                 let (mut note, peak) = (60.0 + self.random() * 120.0, (self.random() * 8.0) as usize);
@@ -203,7 +215,7 @@ impl Twin {
             }
             s => s,
         };
-        match self.stage { Stage::Gps { .. } => watts += e.gps_w, Stage::Modem { .. } | Stage::Sending { .. } => watts += e.modem_w, _ => {} }
+        match self.stage { Stage::Gps { .. } => { watts += e.gps_w; self.used_wh[2] += e.gps_w * dt / 3600.0 } Stage::Modem { .. } | Stage::Sending { .. } => { watts += e.modem_w; self.used_wh[3] += e.modem_w * dt / 3600.0 } _ => {} }
         self.battery_wh -= watts * dt / 3600.0;
     }
 

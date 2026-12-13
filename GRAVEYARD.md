@@ -29,6 +29,7 @@ Les idées essayées ou envisagées, puis écartées, avec la raison. Avant de p
 |---|---|
 | Batteries au lithium, rechargeables | Il faut un chargeur, une électronique de protection, et leur transport est réglementé. Des piles alcalines D s'achètent partout et se changent sur un quai. |
 | Panneau solaire | Le flotteur passe l'essentiel de son temps sous l'eau, et un panneau est une pièce de plus hors de la coque. |
+| Trois groupes de 6 piles, utilisés l'un après l'autre | Un groupe de 6 descend sous 6,5 V, le minimum de la commande du vérin, bien avant d'être vide : on ne tirerait qu'une fraction de l'énergie. Les 18 piles en une seule série restent au-dessus jusqu'au bout, et la carte de commutation disparaît. |
 | 24 piles | Le vérin occupe une partie de la section : il reste la place pour 18. |
 
 ## L'écoute et les capteurs

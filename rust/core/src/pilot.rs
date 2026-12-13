@@ -2,6 +2,8 @@
 //! Le flotteur n'a qu'un capteur pour se guider : la pression, donc la profondeur. Sa vitesse verticale s'en déduit.
 //! Règle : calculer où le tube devrait être (d'après l'écart de profondeur et la vitesse), et ne faire tourner le vérin
 //! que si le tube en est loin. Moins le vérin tourne, plus les piles durent.
+//! À appeler plusieurs fois par seconde pendant les manœuvres : le vérin avance de 6 mm par seconde, et l'équilibre
+//! se joue au millimètre. Avec un pas d'une seconde, le flotteur corrige trop fort et gaspille dix fois plus d'énergie.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Motor {
@@ -17,7 +19,9 @@ pub const STROKE_MM: f32 = 200.0;
 /// Vitesse du vérin supposée pour estimer la position du tube entre deux butées (à mesurer pièce en main).
 pub const RATE_MM_S: f32 = 6.0;
 /// Écart toléré entre la position voulue du tube et sa position estimée, avant de toucher au vérin.
-const BAND_MM: f32 = 4.0;
+const BAND_MM: f32 = 2.5;
+/// Durée de lissage de la vitesse mesurée, en secondes.
+const SMOOTH_S: f32 = 4.0;
 /// Millimètres de tube par mètre d'écart de profondeur, plafonnés : loin du but, le flotteur avance à vitesse régulière.
 const PER_M: f32 = 15.0;
 const MAX_MM: f32 = 60.0;
@@ -62,13 +66,18 @@ impl Pilot {
         if at_in { self.out_mm = 0.0; }
         // vitesse verticale, lissée : le capteur de pression a du bruit
         if let Some(last) = self.last_depth_m {
-            self.speed_m_s = 0.8 * self.speed_m_s + 0.2 * (depth_m - last) / dt_s;
+            let k = dt_s / (SMOOTH_S + dt_s);
+            self.speed_m_s += k * ((depth_m - last) / dt_s - self.speed_m_s);
         }
         self.last_depth_m = Some(depth_m);
 
         let wanted_mm = match target_m {
             // remonter : tube sorti à fond, et il y reste pour dégager le mât
-            None => STROKE_MM,
+            None => {
+                // on ne se fie pas à l'estimation : on pousse jusqu'à la butée
+                self.last = if at_out { Motor::Stop } else { Motor::Out };
+                return self.last;
+            }
             Some(target) => {
                 let error_m = target - depth_m; // positif : il faut descendre, donc rentrer le tube
                 let slow = if self.speed_m_s < 0.0 { -self.speed_m_s } else { self.speed_m_s } < 0.03;

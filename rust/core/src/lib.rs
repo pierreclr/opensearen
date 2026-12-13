@@ -15,7 +15,7 @@ pub struct Energy {
 }
 
 impl Energy {
-    pub const ESTIMATE: Energy = Energy { sleep_w: 0.002, listen_w: 0.30, modem_w: 0.8, gps_w: 0.15, dive_wh: 0.2 };
+    pub const ESTIMATE: Energy = Energy { sleep_w: 0.025, listen_w: 0.30, modem_w: 0.8, gps_w: 0.15, dive_wh: 0.2 };
 
     /// Énergie d'une mission complète, en Wh.
     pub fn mission_wh(&self, m: &Mission) -> f32 {

@@ -66,7 +66,7 @@ Le projet est à l'état d'embryon. Rien de ceci n'est résolu, et toute aide l�
 
 - Le joint tient-il quand le tube coulisse ? C'est un raccord fait pour un tube immobile. C'est le pari technique du projet.
 - Jusqu'à quelle profondeur tient un hydrophone à 80 €, et trace-t-il bien les sifflements de dauphins ?
-- Combien de temps durent vraiment les piles ? Notre estimation : environ 80 jours en écoutant dix minutes par heure, trois semaines en continu.
+- Combien de temps durent vraiment les piles ? D'après la simulation : 47 à 75 jours en écoutant dix minutes par heure, trois à quatre semaines en continu (voir [`rust/`](rust/README.md)).
 - Combien de flotteurs reviennent ? En simulation, un tiers ou plus s'échouent.
 - A-t-on le droit de laisser dériver un flotteur, et où ?
 

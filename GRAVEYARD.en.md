@@ -29,6 +29,7 @@ Ideas we tried or considered, then dropped, and why. Before proposing a change, 
 |---|---|
 | Rechargeable lithium batteries | They need a charger and protection electronics, and shipping them is regulated. Alkaline D cells are sold everywhere and can be swapped on a quay. |
 | Solar panel | The float spends most of its time under water, and a panel is one more part outside the hull. |
+| Three groups of 6 cells, used one after another | A group of 6 drops below 6.5 V, the actuator driver's minimum, long before it is empty: only a fraction of the energy would be used. All 18 cells in one series string stay above it to the end, and the switching board disappears. |
 | 24 cells | The actuator takes part of the cross-section: there is room for 18. |
 
 ## Listening and sensors

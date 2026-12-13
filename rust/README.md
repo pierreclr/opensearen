@@ -17,6 +17,28 @@ cargo run --release -- drift surface.nc 30m.nc        # dérive sur courants ré
 cargo run --release -p float-twin --bin trace       # une plongée du jumeau simulé, seconde par seconde
 ```
 
+## Les piles : ce que dit la simulation complète
+
+`cargo run --release -p float-twin --bin budget` fait tourner le jumeau cinq jours par mission et compte l'énergie poste par poste, en Wh par jour :
+
+| Mission répétée | Veille | Écoute | Modem et GPS | Vérin | Total | Autonomie |
+|---|---|---|---|---|---|---|
+| 15 m, 6 h, écoute 10 min par heure | 0,6 | 1,2 | 0,4 | 1,6 | 3,9 | 47 à 75 jours |
+| 15 m, 6 h, écoute continue | 0,6 | 7,2 | 0,6 | 1,6 | 10,0 | 18 à 29 jours |
+| 25 m, 6 h, écoute 10 min par heure | 0,6 | 1,2 | 0,4 | 4,1 | 6,4 | 28 à 46 jours |
+| 15 m, 6 h, sans écoute | 0,6 | 0 | 0 | 1,6 | 2,3 | 79 à 127 jours |
+
+L'autonomie est donnée pour 18 piles D, entre une hypothèse prudente (190 Wh) et la fiche du fabricant (environ 300 Wh : 14,3 Ah par pile jusqu'à 1,0 V).
+
+Ce que la simulation a appris :
+
+- **Le vérin est le premier ou le deuxième poste**, alors qu'on le comptait pour presque rien. Tenir une profondeur demande de petites corrections toute la durée de la mission.
+- **Le pilotage compte plus que les piles.** Une première version, qui corrigeait une fois par seconde, dépensait 17 Wh par jour dans le vérin : dix jours d'autonomie. Cinq corrections plus fines par seconde : 1,6 Wh.
+- **La veille n'est pas gratuite** : le régulateur consomme 1 mA en permanence, soit 0,5 Wh par jour sous 21 V.
+- **18 piles en une seule série**, et non trois groupes de 6 : voir le cimetière.
+
+Ce qui reste estimé et pèse lourd : le courant réel du vérin, la façon dont la coque rétrécit avec la pression (elle décide de l'effort pour tenir une profondeur), la consommation de la carte en écoute, la capacité réelle des piles sous des appels de courant brefs.
+
 ## Les courants réels
 
 `drift` demande deux fichiers du service Copernicus Marine, produit *Mediterranean Sea Physics Reanalysis* (doi:10.48670/mds-00375), jeu *Currents, daily* : un à 1 m de profondeur, un à 30 m, même zone et même période. Il faut un compte, gratuit ; les fichiers ne sont pas dans ce dépôt. Nous avons pris 41 à 44,5 °N, 2,5 à 10 °E, l'année 2024.

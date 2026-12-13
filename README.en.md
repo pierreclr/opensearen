@@ -66,7 +66,7 @@ The project is an embryo. These are not solved, and help on any of them is exact
 
 - Does the seal hold when the tube slides through it? It is a fitting made for a pipe that does not move. This is the main technical bet.
 - How deep does an 80 € hydrophone survive, and how well does it trace dolphin whistles?
-- How long do the batteries really last? Our estimate: about 80 days listening ten minutes an hour, three weeks listening continuously.
+- How long do the batteries really last? From the simulation: 47 to 75 days listening ten minutes an hour, three to four weeks listening continuously (see [`rust/`](rust/README.en.md)).
 - How many floats come back? In simulation a third or more run aground.
 - Is it legal to let a float drift, and where?
 
