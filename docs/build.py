@@ -7,7 +7,7 @@ ce qui est testé, et ce qui reste à prouver.
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hardware"))
-import budget, cost, plans
+import budget, cost, plans, figures
 
 fr = lambda v, n=1: f"{v:.{n}f}".replace(".", ",")
 ballast, total, margin = budget.balance(budget.WATERS["Méditerranée"])
@@ -79,6 +79,20 @@ people = [("Un ou une prof de sciences de l'ingénieur", "pour en faire un proje
           ("Quelqu'un qui connaît l'acoustique ou l'océanographie", "pour critiquer le projet avant qu'il n'avance : ce qui est utile à mesurer, et ce qui ne l'est pas."),
           ("Un fournisseur de pièces", "tubes et raccords PVC pression, vérin, hydrophone : quelques jeux de pièces, dont une partie sera détruite aux essais.")]
 
+# (pictogramme, nom courant, à quoi ça sert, lignes de cost.items)
+shopping = [("tube", "Tube PVC de 110", "la coque", [0]), ("cap", "Bouchon à coller", "ferme le bas", [1]), ("union", "Raccord union", "la seule ouverture, vissée à la main", [2]), ("sleeve", "3 manchons", "anneaux de renfort", [3]),
+    ("reducer", "Réductions", "ferment le haut", [4]), ("tube", "Tubes de 25 et de 32", "le mât et le plongeur", [5, 9]), ("glue", "Colle PVC", "soude les pièces", [6]), ("tank", "Traversée de réservoir", "passe le fond", [7]),
+    ("compression", "Raccord à compression", "le joint qui glisse", [8, 10]), ("resin", "Résine", "remplit le plongeur", [11]), ("actuator", "Vérin électrique", "pousse et tire le tube", [12]), ("cell", "20 piles D", "l'énergie, et du lest", [13]),
+    ("lead", "Lest", "environ 1,5 kg", [14, 15]), ("board", "Cartes électroniques", "cerveau, modem, GPS, audio", [16, 17, 18, 19, 20, 21]), ("hydrophone", "Hydrophone", "l'oreille, faite main en France", [23, 24]), ("sensor", "Petits capteurs", "pression, température, lumière, fuite", [22, 25]),
+    ("print", "Pièces imprimées", "cales et supports", [26])]
+assert sorted(i for s in shopping for i in s[3]) == list(range(len(cost.items))), "chaque ligne de coût doit apparaître une fois dans la liste de courses"
+def price(ids):
+    rows = [cost.items[i] for i in ids]; low, high = sum(r[2] for r in rows), sum(r[3] for r in rows)
+    return ("" if all(r[4] == "relevé" for r in rows) else "environ ") + cost.euros(low, high)
+
+for name, svg in [("loop", figures.loop()), ("exchange", figures.exchange())]:
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img", name + ".svg"), "w", encoding="utf-8").write(svg)
+
 html = f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>OpenSearen : un flotteur open source pour écouter la mer</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -93,7 +107,8 @@ main {{ padding:8px 24px 80px; }} h2 {{ font-size:28px; margin:64px 0 12px; scro
 .grid {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }} .card {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }}
 .card b {{ display:block; margin-bottom:4px; }} .n {{ display:inline-block; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; background:var(--sea); color:#fff; font-weight:700; font-size:14px; margin-bottom:8px; }}
 .split {{ display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:24px; align-items:start; }} @media (max-width:760px) {{ .split {{ grid-template-columns:1fr; }} h1 {{ font-size:30px; }} }}
-figure {{ margin:0; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; }} figure svg {{ display:block; width:100%; height:auto; }} figcaption {{ font-size:13px; color:#5d6b78; padding:4px 6px; }}
+figure {{ margin:0; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; }} figure svg {{ display:block; width:100%; height:auto; }} .shop {{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }} .shop .card {{ padding:10px 12px 12px; display:flex; flex-direction:column; gap:2px; }} .shop svg {{ width:100%; height:auto; background:#f4f6f8; border-radius:8px; margin-bottom:6px; }} .shop span {{ font-size:13px; color:var(--soft); }} .shop i {{ font-style:normal; font-size:13px; font-weight:600; color:var(--sea); margin-top:auto; padding-top:4px; }}
+figcaption {{ font-size:13px; color:#5d6b78; padding:4px 6px; }}
 svg text {{ font:22px -apple-system, system-ui, sans-serif; fill:#222; }} .dim {{ stroke:#888; }} .axis {{ stroke:none; }}
 .wide {{ width:min(1120px, 100vw - 32px); margin:14px 0 6px 50%; transform:translateX(-50%); }} iframe, canvas {{ display:block; width:100%; border:1px solid var(--line); border-radius:12px; background:#fff; }} canvas {{ height:auto; border:0; }}
 ul {{ padding-left:20px; margin:0; }} li {{ margin:6px 0; }} table {{ border-collapse:collapse; width:100%; }} td, th {{ padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; text-align:left; }} th {{ font-size:13px; color:var(--soft); }} .cost td:nth-child(2) {{ white-space:nowrap; font-weight:600; }} .cost td:nth-child(3) {{ color:var(--soft); font-size:14px; }}
@@ -114,23 +129,29 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <h2 id="flotteur">Le flotteur</h2>
 <div class="split"><div class="grid" style="grid-template-columns:1fr">{"".join(f'<div class="card"><span class="n">{i + 1}</span><b>{a}</b>{b}</div>' for i, (a, b) in enumerate(steps))}</div>
 <figure><svg viewBox="60 30 640 {plans.height + 20:.0f}">{"".join(plans.cut)}</svg><figcaption>Coupe à l'échelle de la version 4 : {fr((plans.T + 424) / 1000, 2)} m de haut, {fr(total)} kg, {budget.CELLS} piles D, coque de 110 mm.</figcaption></figure></div>
-<h3>À quoi il ressemble</h3>
-<p class="soft">Vu de l'extérieur, c'est de la plomberie : des tubes et des raccords en PVC pression gris foncé, presque noir, collés entre eux. Les mêmes pièces que pour une piscine ou un arrosage. Fais-le tourner.</p>
-<div class="wide"><iframe src="look.html" height="700" title="Le flotteur vu de l'extérieur" loading="lazy"></iframe></div>
-<p class="soft">Image de synthèse tirée des cotes des plans : rien n'a encore été construit.</p>
+<h3>La liste de courses</h3>
+<p class="soft">Rien d'exotique : de la plomberie de piscine, des piles de supermarché, des cartes électroniques de loisir. On coupe, on colle, on visse, on branche. C'est ce qui en fait un projet de lycée ou de club.</p>
+<div class="shop">{"".join(f'<div class="card">{figures.picto(k)}<b>{a}</b><span>{b}</span><i>{price(ids)}</i></div>' for k, a, b, ids in shopping)}</div>
+<p class="soft">Dessins, pas photos : les pièces n'ont pas encore été achetées. Les prix « environ » sont des estimations.</p>
 <h3>Le principe, en mouvement</h3>
 <p class="soft">Le flotteur ne change jamais de poids : il change de volume. La démonstration tourne seule ; décoche-la pour piloter le tube à la main.</p>
 <div class="wide"><iframe src="principle.html" height="820" title="Animation du principe" loading="lazy"></iframe></div>
 <h3>La maquette, pièce par pièce</h3>
 <p class="soft">Fais tourner le flotteur, coupe la coque, sors le bloc intérieur. Chaque pièce dit ce qu'elle fait, de quoi elle est faite, où elle s'achète et ce qui reste à vérifier.</p>
-<div class="wide"><iframe src="model.html" height="760" title="Maquette 3D" loading="lazy"></iframe></div>
+<div class="wide"><iframe src="model.html" height="760" data-fixed title="Maquette 3D" loading="lazy"></iframe></div>
 <p class="soft">Les cotes, la liste de coupe et tous les calculs sont dans <a href="plans.html">le dossier de plans</a>.</p>
 
 <h2 id="flotte">La flotte</h2>
 <p>Un flotteur seul raconte une petite histoire. Ce qui a de la valeur, c'est la flotte : des dizaines puis des centaines de flotteurs identiques, mis à l'eau par des gens différents, qui partagent leurs données, et que le réseau aide à répartir, à suivre et à repêcher.</p>
 <div class="wide"><canvas id="fleet" width="1760" height="880"></canvas></div>
 <p class="soft">Schéma de principe : les courants, les vitesses et les chiffres de cette animation sont inventés. Les points blancs mesurent, les orange rentrent parce que leurs piles baissent, les rouges attendent un bateau, les gris sont perdus. Un cercle vert marque un envoi de données.</p>
-<div class="grid">{cards(fleet)}</div>
+<h3>La boucle de la flotte</h3>
+<p class="soft">Chaque flotteur qui remonte dit où l'eau l'a emmené. Le serveur s'en sert pour corriger sa carte des courants, puis choisit la prochaine profondeur de chacun.</p>
+<figure><img src="img/loop.svg" alt="La boucle de la flotte : les flotteurs envoient positions, sons et mesures au serveur ; le serveur corrige la carte des courants et renvoie une mission à chacun." style="display:block;width:100%;height:auto"></figure>
+<h3>Ce qui s'échange à chaque remontée</h3>
+<p class="soft">Le réseau coûte de l'énergie et de l'abonnement : les messages sont minuscules, sauf le son brut, qu'on choisit.</p>
+<figure><img src="img/exchange.svg" alt="Ce qui s'échange à chaque remontée : état, détections et extraits sonores montent ; accusé de réception et prochaine mission descendent." style="display:block;width:100%;height:auto"></figure>
+<div class="grid" style="margin-top:14px">{cards(fleet)}</div>
 <h3>Qui fait quoi</h3>
 <div class="grid"><div class="card"><b>La machine</b><ul>{li(machine)}</ul></div><div class="card"><b>Le réseau</b><ul>{li(network)}</ul></div><div class="card"><b>Les contributeurs</b><ul>{li(humans)}</ul></div></div>
 
@@ -167,7 +188,16 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <p>Le projet démarre vraiment s'il n'est pas porté par une seule personne. Voici qui manque :</p>
 <div class="grid">{cards(people)}</div>
 <p style="margin:18px 0 0">Tout est ouvert, sous licence MIT : plans, calculs, code, et les erreurs aussi. {CONTACT}</p></div>
-</main><script src="fleet.js"></script></body></html>"""
+</main><script src="fleet.js"></script>
+<script>
+// Chaque aperçu prend la hauteur de son contenu : pas de barre de défilement dans la page.
+for (const frame of document.querySelectorAll("iframe:not([data-fixed])")) {{
+  frame.setAttribute("scrolling", "no");
+  const fit = () => {{ try {{ const d = frame.contentDocument; if (d && d.body) frame.style.height = Math.ceil(d.documentElement.getBoundingClientRect().height) + 2 + "px"; }} catch (e) {{}} }};
+  const watch = () => {{ fit(); try {{ new ResizeObserver(fit).observe(frame.contentDocument.documentElement); }} catch (e) {{}} }};
+  frame.addEventListener("load", watch); if (frame.contentDocument && frame.contentDocument.readyState === "complete") watch();
+}}
+</script></body></html>"""
 if __name__ == "__main__":
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "w", encoding="utf-8").write(html)
     print("docs/index.html écrit")

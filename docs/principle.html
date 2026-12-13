@@ -9,7 +9,8 @@ main { max-width:1100px; margin:0 auto; padding:16px; } h1 { font-size:18px; mar
 .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } canvas { display:block; width:100%; border-radius:8px; }
 .bar { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:10px; } .bar label { display:flex; gap:8px; align-items:center; } input[type=range] { width:240px; }
 #caption { font-size:16px; font-weight:600; margin:10px 0 0; min-height:48px; }
-</style></head><body><main>
+html.embed, html.embed body { overflow:hidden; }
+</style><script>if (window !== window.top) document.documentElement.classList.add("embed");</script></head><body><main>
 <h1>Comment le flotteur monte et descend</h1>
 <p class="sub">Son poids ne change jamais. Il change de volume : un tube plein et étanche sort plus ou moins sous la coque. Il coulisse dans un raccord à compression dont les joints serrent son extérieur. Pas de piston à fabriquer, pas de vessie.</p>
 <div class="card">
