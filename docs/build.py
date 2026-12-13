@@ -148,7 +148,7 @@ blockquote {{ margin:18px 0; padding:16px 20px; border-left:4px solid var(--sea)
 <h2 id="cout">Ce que coûte un flotteur</h2>
 <div class="card"><table class="cost">{rows(costs)}</table>
 <p style="margin:12px 0 0"><b>Total des pièces d'un prototype : {cost.euros(*cost.total())}.</b></p>
-<p class="soft" style="margin:6px 0 0">{cost.euros(*cost.total("relevé"))} viennent de prix relevés chez des vendeurs ; le reste ({cost.euros(*cost.total("estimé"))}) est estimé, faute de pièces choisies. L'hydrophone est un modèle fait main en France, à 80 € ; sa tenue en profondeur reste à vérifier. Hors port, hors outillage, hors abonnement de données. Un rechargement de 18 piles coûte 22 à 30 €.</p></div>
+<p class="soft" style="margin:6px 0 0">{cost.euros(*cost.total("relevé"))} viennent de prix relevés chez des vendeurs ; le reste ({cost.euros(*cost.total("estimé"))}) est estimé, faute de pièces choisies. L'hydrophone est un modèle fait main en France, à 80 € ; sa tenue en profondeur reste à vérifier. Hors port, hors outillage, hors abonnement de données. Le remplacement des 18 piles coûte 22 à 30 €.</p></div>
 
 <h2 id="chemin">Le chemin</h2>
 <p>La côte est le point de départ, pas la limite. Ce qui borne le projet au début, c'est la liaison : tant qu'un flotteur parle par le réseau mobile, il doit rester à portée de terre.</p>

@@ -58,4 +58,4 @@ if __name__ == "__main__":
         print(f"{name:17}{euros(low, high):>14}")
     print(f"\nRelevé chez un vendeur : {euros(*total('relevé'))}\nEstimé, à sourcer      : {euros(*total('estimé'))}\nTotal des pièces       : {euros(*total())}")
     low, high = [i for i in items if i[1].startswith('20 piles')][0][2:4]
-    print(f"\nPiles : {low / 20:.2f} à {high / 20:.2f} € pièce, soit {low / 20 * 18:.0f} à {high / 20 * 18:.0f} € les 18 d'un rechargement.")
+    print(f"\nPiles : {low / 20:.2f} à {high / 20:.2f} € pièce, soit {low / 20 * 18:.0f} à {high / 20 * 18:.0f} € le remplacement des 18.")
