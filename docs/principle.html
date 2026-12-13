@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Flotteur : comment il monte et descend</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#f6f5f1; --panel:#fff; --ink:#1d1d1f; --soft:#6b6b70; --line:#d9d7d0; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16171a; --panel:#1f2125; --ink:#ececee; --soft:#9a9aa2; --line:#34363c; } }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, system-ui, sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:16px; } h1 { font-size:18px; margin:0 0 2px; } .sub { color:var(--soft); margin:0 0 12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } canvas { display:block; width:100%; border-radius:8px; }
+.bar { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:10px; } .bar label { display:flex; gap:8px; align-items:center; } input[type=range] { width:240px; }
+#caption { font-size:16px; font-weight:600; margin:10px 0 0; min-height:48px; }
+</style></head><body><main>
+<h1>Comment le flotteur monte et descend</h1>
+<p class="sub">Son poids ne change jamais. Il change de volume : un tube plein et étanche sort plus ou moins sous la coque. Il coulisse dans un raccord à compression dont les joints serrent son extérieur. Pas de piston à fabriquer, pas de vessie.</p>
+<div class="card">
+  <canvas id="c" width="2000" height="1200"></canvas>
+  <p id="caption"></p>
+  <div class="bar">
+    <label><input id="auto" type="checkbox" checked> Démonstration automatique</label>
+    <label>Volume du tube sorti <input id="ml" type="range" min="0" max="160" value="60"> <b id="mlV"></b></label>
+  </div>
+</div></main>
+<script>
+"use strict";
+// Schéma animé : à gauche le bas du flotteur en coupe, à droite le flotteur dans la colonne d'eau.
+const $ = id => document.getElementById(id), g = $("c").getContext("2d"); g.scale(2, 2);
+const state = { ml: 60, target: 60, depth: 15, speed: 0, step: 0, wait: 0, last: 0 };
+// La démonstration : chaque étape a une consigne de volume, une condition de fin et une phrase.
+const STEPS = [
+  { target: 60, until: s => s.wait > 4, text: "À l'équilibre : le flotteur pèse exactement autant que l'eau qu'il déplace. Il reste à sa profondeur." },
+  { target: 160, until: s => s.depth <= 0.05 && s.wait > 9, text: "Le vérin pousse le tube vers le bas : il sort sous la coque. Le flotteur prend plus de place sans peser plus, donc il monte." },
+  { target: 0, until: s => s.depth >= 17, text: "Le vérin tire le tube vers le haut : il rentre dans la coque. Le flotteur prend moins de place, donc il descend." },
+  { target: 60, until: s => Math.abs(s.speed) < 0.02 && s.wait > 5, text: "Retour à l'équilibre : il s'arrête et tient sa nouvelle profondeur. Le moteur est coupé, il ne consomme plus rien." },
+];
+function tick(now) {
+  const dt = Math.min(0.05, (now - state.last) / 1000 || 0); state.last = now;
+  if ($("auto").checked) { const s = STEPS[state.step]; state.target = s.target; state.wait += dt; if (s.until(state)) { state.step = (state.step + 1) % STEPS.length; state.wait = 0; } $("ml").value = Math.round(state.ml); }
+  else state.target = Number($("ml").value);
+  state.ml += Math.max(-30 * dt, Math.min(30 * dt, state.target - state.ml));             // le tube avance à vitesse limitée
+  let force = (state.ml - 60) / 100;                                                     // positif : il monte
+  if (state.depth <= 0) force = Math.min(force, 0);                                      // en surface, le mât sorti le retient
+  state.speed += (force * 3 - state.speed * 1.6) * dt; state.depth = Math.max(0, Math.min(28, state.depth - state.speed * dt * 1.5));
+  if (state.depth === 0 && state.speed > 0 || state.depth === 28 && state.speed < 0) state.speed = 0;
+  draw(); requestAnimationFrame(tick);
+}
+function label(text, x, y, tx, ty, align = "left") {
+  g.strokeStyle = "#444"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); g.fillStyle = "#444"; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill();
+  g.font = "600 14px -apple-system, system-ui, sans-serif"; g.textAlign = align; g.fillStyle = "#111"; text.split("\n").forEach((line, i) => g.fillText(line, tx + (align === "left" ? 6 : -6), ty + 5 + 17 * i));
+}
+function draw() {
+  const f = state.ml / 160, WATER = "#bfdcf2", moving = Math.abs(state.target - state.ml) > 0.5 ? Math.sign(state.target - state.ml) : 0;
+  g.clearRect(0, 0, 1000, 600);
+  // ---- à gauche : coupe du bas du flotteur. Le tube plongeur coulisse dans le raccord à compression du fond.
+  g.fillStyle = WATER; g.fillRect(0, 0, 540, 600);
+  g.fillStyle = "#fff"; g.fillRect(206, 0, 108, 380);                                    // intérieur sec
+  g.fillStyle = "#9aa3b2"; g.fillRect(194, 0, 12, 396); g.fillRect(314, 0, 12, 396); g.fillRect(194, 380, 132, 16);   // paroi et bouchon du bas
+  g.fillStyle = "#8e5bd0"; g.fillRect(194, 356, 12, 24); g.fillRect(314, 356, 12, 24);     // collages
+  g.fillStyle = "#d6a03a"; for (let i = 0; i < 3; i++) g.fillRect(212, 150 + i * 62, 34, 58);   // piles, à côté du mécanisme
+  const top = 184 + 150 * f, bottom = top + 230;                                         // le tube descend : il sort, le flotteur grossit
+  g.fillStyle = "#c9ccd3"; g.fillRect(274, 110, 8, top - 108);                             // tige du vérin
+  g.fillStyle = "#464c5a"; g.fillRect(256, 30, 44, 84); g.fillRect(222, 50, 34, 64);       // vérin électrique et son moteur
+  g.fillStyle = "#cdb9a0"; g.fillRect(262, top, 32, 230);                                  // le tube est rempli : aucun vide où l'eau pourrait entrer
+  g.fillStyle = "#b9c0cc"; g.fillRect(262, top, 5, 230); g.fillRect(289, top, 5, 230); g.fillRect(262, top, 32, 6);   // paroi du tube et sa tête
+  g.fillStyle = "#7d8696"; g.fillRect(258, bottom - 8, 40, 16);                            // bouchon collé au bout du tube
+  g.fillStyle = "#5b6472"; g.fillRect(246, 338, 16, 18); g.fillRect(294, 338, 16, 18);     // écrou du raccord, côté sec
+  g.fillRect(252, 356, 10, 56); g.fillRect(294, 356, 10, 56); g.fillRect(246, 396, 16, 8); g.fillRect(294, 396, 16, 8);   // corps du raccord, qui traverse le bouchon
+  g.fillStyle = "#dc3c3c"; g.fillRect(256, 346, 6, 5); g.fillRect(294, 346, 6, 5); g.fillRect(256, 404, 6, 5); g.fillRect(294, 404, 6, 5);   // les deux joints
+  if (moving) { g.fillStyle = "#1c3fa8"; for (let i = 0; i < 2; i++) { const x = 214 + i * 16, y = 470 + moving * ((performance.now() / 40) % 14); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y); g.lineTo(x + 6, y + 8 * moving); g.fill(); } }
+  label("vérin électrique :\nil pousse et il tire", 300, 70, 360, 50); label("intérieur sec", 308, 140, 360, 120);
+  label("tube plein et étanche :\nc'est lui le piston", 292, top + 40, 360, 200); label("raccord à compression :\nses deux joints\nserrent le tube", 304, 376, 360, 290);
+  label("bouchon du bas, collé", 320, 388, 360, 388); label("partie sortie : le flotteur\ngrossit d'autant", 296, Math.max(424, bottom - 30), 360, 470);
+  label("piles, à côté\ndu vérin", 214, 240, 150, 230, "right"); label("collages PVC", 200, 368, 150, 368, "right"); label("eau du lac", 150, 520, 110, 520, "right");
+  // ---- à droite : le flotteur dans l'eau
+  g.fillStyle = "#e9f1f8"; g.fillRect(560, 0, 440, 90); g.fillStyle = WATER; g.fillRect(560, 90, 440, 510);
+  const grad = g.createLinearGradient(0, 90, 0, 600); grad.addColorStop(0, "rgba(20,70,130,0)"); grad.addColorStop(1, "rgba(20,70,130,.45)"); g.fillStyle = grad; g.fillRect(560, 90, 440, 510);
+  g.strokeStyle = "#2f6fb0"; g.lineWidth = 2; g.beginPath(); g.moveTo(560, 90); g.lineTo(1000, 90); g.stroke();
+  g.font = "13px -apple-system, system-ui, sans-serif"; g.textAlign = "left"; g.fillStyle = "#234";
+  for (let d = 0; d <= 25; d += 5) { const y = 120 + d * 16; g.fillText(d + " m", 572, y + 4); g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = 1; g.beginPath(); g.moveTo(612, y); g.lineTo(1000, y); g.stroke(); }
+  const y = 104 + state.depth * 16, x = 800;                                              // haut du tube ; en surface le mât dépasse
+  g.fillStyle = "#e8792a"; g.fillRect(x - 3, y - 26, 6, 26);                               // mât
+  g.fillStyle = "#9aa3b2"; g.fillRect(x - 13, y, 26, 80);                                  // coque
+  g.fillStyle = "#5b6472"; g.fillRect(x + 2, y + 80, 7, 2 + 19 * f);                         // le tube plongeur, plus ou moins sorti
+  if (Math.abs(state.speed) > 0.03) { const up = state.speed > 0, ax = x + 48, ay = y + 40; g.strokeStyle = g.fillStyle = "#1c3fa8"; g.lineWidth = 4; g.beginPath(); g.moveTo(ax, ay + (up ? 22 : -22)); g.lineTo(ax, ay + (up ? -14 : 14)); g.stroke();
+    g.beginPath(); g.moveTo(ax - 9, ay + (up ? -12 : 12)); g.lineTo(ax + 9, ay + (up ? -12 : 12)); g.lineTo(ax, ay + (up ? -26 : 26)); g.fill(); }
+  g.font = "600 14px -apple-system, system-ui, sans-serif"; g.fillStyle = "#111"; g.textAlign = "left";
+  const out = state.ml / 8.04, verdict = state.ml > 62 ? "plus léger que l'eau : il monte" : state.ml < 58 ? "plus lourd que l'eau : il descend" : "exactement le poids de l'eau : il ne bouge pas";
+  g.fillText(`Poids : toujours le même`, 620, 30); g.fillText(`Tube sorti de ${out.toFixed(1).replace(".", ",")} cm, soit ${Math.round(state.ml)} ml de volume`, 620, 50); g.fillText(verdict, 620, 70);
+  $("mlV").textContent = Math.round(state.ml) + " ml";
+  $("caption").textContent = $("auto").checked ? STEPS[state.step].text : "À toi : pousse le curseur au-dessus de 60 ml pour monter, en dessous pour descendre.";
+}
+requestAnimationFrame(tick);
+</script></body></html>

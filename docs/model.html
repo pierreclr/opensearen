@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Flotteur : maquette détaillée, version 4</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#f6f5f1; --panel:#fff; --ink:#1d1d1f; --soft:#6b6b70; --line:#d9d7d0; --accent:#0b62d6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16171a; --panel:#1f2125; --ink:#ececee; --soft:#9a9aa2; --line:#34363c; --accent:#5b9cff; } }
+* { box-sizing:border-box; } html, body { height:100%; } body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system, system-ui, sans-serif; }
+main { display:grid; grid-template-columns:minmax(0, 1fr) 400px; gap:12px; height:100%; padding:12px; } @media (max-width:950px) { main { grid-template-columns:1fr; height:auto; } }
+.stage { background:var(--panel); border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; min-height:0; }
+canvas { flex:1; width:100%; min-height:480px; cursor:grab; touch-action:none; border-radius:10px 10px 0 0; }
+.bar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:10px 12px; border-top:1px solid var(--line); } .bar label { display:flex; gap:6px; align-items:center; }
+button, select { font:inherit; padding:4px 9px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } input[type=range] { width:130px; }
+aside { display:flex; flex-direction:column; gap:12px; min-height:0; } .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+#info h2 { font-size:17px; margin:0; } .group { color:var(--soft); margin:2px 0 8px; } dl { margin:0; } dt { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--soft); margin-top:10px; } dd { margin:2px 0 0; }
+#list { overflow:auto; flex:1; min-height:160px; } #list h3 { font-size:13px; margin:10px 0 4px; } #list h3:first-child { margin-top:0; } #list button { display:inline-block; margin:0 4px 4px 0; padding:2px 8px; font-size:13px; } #list button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.key { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--soft); padding:0 12px 10px; } .key i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
+</style></head><body><main>
+<div class="stage">
+  <canvas id="view"></canvas>
+  <div class="bar">
+    <span><button id="all">Tout</button> <button id="headview">Tête</button> <button id="midview">Vérin</button> <button id="cellview">Piles</button> <button id="lowview">Plongeur</button></span>
+    <label>Coque <select id="shell"><option value="clear">transparente</option><option value="cut">coupée</option><option value="solid">pleine</option></select></label>
+    <label>Sortir le bloc intérieur <input id="pull" type="range" min="0" max="1100" value="0" step="10"></label>
+    <label>Plongeur sorti <input id="bladder" type="range" min="0" max="160" value="60" step="5"> <b id="bladderV"></b></label>
+  </div>
+  <div class="key">
+    <span><i style="background:rgb(150,90,200)"></i>colle PVC</span><span><i style="background:rgb(220,60,60)"></i>joint</span>
+    <span><i style="background:rgb(214,40,40)"></i>alimentation</span><span><i style="background:rgb(60,120,230)"></i>son</span><span><i style="background:rgb(230,200,40)"></i>signaux</span><span><i style="background:rgb(240,170,90)"></i>pièce imprimée</span>
+    <span>Glisser : tourner. Molette : zoom. Majuscule + glisser : monter ou descendre.</span>
+  </div>
+</div>
+<aside><div class="card" id="info"></div><div class="card" id="list"></div></aside>
+</main><script src="model.js"></script></body></html>
